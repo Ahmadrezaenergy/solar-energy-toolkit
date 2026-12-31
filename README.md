@@ -1,46 +1,48 @@
-# Solar Energy Toolkit ☀️
+# Solar Energy Toolkit
 
-An open-source, beginner-friendly toolkit for transparent first-pass solar PV and battery sizing. Built with Python and no third-party runtime dependencies.
+An open-source Python toolkit for **preliminary solar PV system planning**. The goal is to make basic energy calculations transparent, testable, and understandable to students and practitioners.
 
-**Status:** early prototype. Contributions, field feedback, and independent verification are welcome.
+## Current features (v0.3)
+- Appliance-based daily energy calculation (Wh/day).
+- Monthly energy estimate (kWh/month).
+- Preliminary PV array sizing from peak-sun-hours and an overall efficiency assumption.
+- Battery-bank capacity estimate for a selected autonomy period, nominal voltage, usable depth of discharge, and inverter efficiency.
+- Indicative inverter VA estimate using running load, power factor, and a surge factor.
+- Preliminary MPPT controller output-current estimate.
+- DC cable cross-section estimate from a chosen voltage-drop limit.
+- Input validation and automated unit tests.
 
-## What it does
-- Calculates daily energy use from appliance power and operating hours.
-- Estimates PV array power from peak-sun-hours and an explicit system-efficiency assumption.
-- Estimates nominal battery capacity from autonomy, usable depth of discharge, and inverter efficiency.
-- Gives a rough inverter VA estimate from connected running load and a configurable surge factor.
-- Includes input validation and automated tests.
+## Requirements
+- Python 3.10 or newer
+- No third-party packages required
 
-## Quick start
-Requires Python 3.10+.
-
+## Run
 ```bash
-git clone https://github.com/Ahmadrezaenergy/solar-energy-toolkit.git
-cd solar-energy-toolkit
 python main.py
 ```
 
-Run tests:
+## Run tests
 ```bash
-python -m unittest discover -s . -p "test_*.py" -v
+python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-## Example
-For 2,000 Wh/day, 5 peak-sun-hours/day, and 75% assumed system efficiency:
+## Calculation assumptions
+- Default overall PV system efficiency: 75%.
+- Default usable battery depth of discharge: 80%.
+- Default inverter efficiency: 90%.
+- Default MPPT output-current safety factor: 1.25.
+- Default cable voltage-drop limit: 3%.
 
-- PV array estimate: about 533 W
-- Battery for one day at 80% usable DoD, 90% inverter efficiency, and 24 V: about 116 Ah
+These are illustrative defaults, not universal design values. Adjust them using local solar-resource data and actual equipment datasheets.
 
-These are simplified estimates, not a construction-ready design. Actual sizing must consider seasonal solar resource, temperature, shading, module/inverter/controller limits, battery chemistry and manufacturer limits, surge currents, cable voltage drop, protective devices, grounding, and local electrical rules.
-
-## Project roadmap
-See [ROADMAP.md](ROADMAP.md). Features are not considered complete until documented and tested.
-
-## Safety and scope
-This tool is for education and preliminary planning. It does not replace a site assessment, manufacturer datasheets, applicable electrical codes, or review by a qualified solar/electrical professional. Never use its output alone to select protection devices or cable sizes.
+## Important engineering limitations
+This software is an educational preliminary estimator, **not** a certified design tool. It does not yet validate PV string Voc at minimum temperature, MPPT voltage/current windows, short-circuit current, battery charge/discharge limits, motor starting waveforms, cable ampacity, installation derating, fault protection, grounding, lightning protection, or applicable electrical codes. The cable calculation checks voltage drop only; it must never be used alone to select a cable. Have a qualified professional verify every real installation.
 
 ## Contributing
-Please read [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports should include inputs, expected output, actual output, and Python version. Do not submit private customer data or exact home addresses.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please include calculation references, units, assumptions, and tests with engineering changes.
+
+## Roadmap
+See [ROADMAP.md](ROADMAP.md).
 
 ## License
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

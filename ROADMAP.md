@@ -1,17 +1,20 @@
 # Roadmap
 
-This roadmap describes possible work, not completed features.
+## v0.3 — Basic system planning
+- [x] Daily and monthly energy estimates
+- [x] PV array preliminary sizing
+- [x] Battery capacity estimate
+- [x] Inverter VA estimate
+- [x] MPPT output-current estimate
+- [x] DC cable voltage-drop estimate
+- [x] Automated unit tests
 
-- [x] Daily appliance energy calculation
-- [x] First-pass PV array estimate
-- [x] First-pass battery capacity estimate
-- [x] Basic inverter VA estimate
-- [x] Unit tests and CI workflow
-- [ ] Add configurable seasonal derating and document its assumptions
-- [ ] Add battery chemistry presets sourced from manufacturer documentation
-- [ ] Add CSV import/export for appliance lists
-- [ ] Add a simple Dari/English interface
-- [ ] Add example case studies with independently checked calculations
-- [ ] Gather feedback from real users and document verified issues
+## Next milestones
+- [ ] PV module/string configuration checks using module and controller datasheets
+- [ ] Battery chemistry-specific charge/discharge constraints
+- [ ] Load profiles and seasonal energy estimates
+- [ ] AC cable voltage-drop helper and ampacity references
+- [ ] Exportable engineering report with assumptions and warnings
+- [ ] User interface (web or desktop) after calculation logic is reviewed
 
-Priorities should be chosen based on user feedback and technical validation, not feature count.
+All future electrical features must document assumptions, units, references, limitations, and tests. Safety-critical sizing must be independently verified.
