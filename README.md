@@ -15,7 +15,7 @@ An open-source, beginner-friendly toolkit for transparent first-pass solar PV an
 Requires Python 3.10+.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/solar-energy-toolkit.git
+git clone https://github.com/Ahmadrezaenergy/solar-energy-toolkit.git
 cd solar-energy-toolkit
 python main.py
 ```
