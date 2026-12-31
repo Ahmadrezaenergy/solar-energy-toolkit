@@ -22,7 +22,7 @@ python main.py
 
 Run tests:
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s . -p "test_*.py" -v
 ```
 
 ## Example
