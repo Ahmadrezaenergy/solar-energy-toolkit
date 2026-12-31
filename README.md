@@ -23,7 +23,7 @@ python main.py
 
 ## Run tests
 ```bash
-python -m unittest discover -s tests -p "test_*.py" -v
+python -m unittest discover -s . -p "test_*.py" -v
 ```
 
 ## Calculation assumptions
