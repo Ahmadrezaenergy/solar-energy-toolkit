@@ -1,0 +1,10 @@
+[project]
+name = "solar-energy-toolkit"
+version = "0.2.0"
+description = "Educational first-pass solar PV and battery sizing calculations"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+
+[tool.ruff]
+line-length = 100
