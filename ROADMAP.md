@@ -11,8 +11,8 @@
 - [x] In-app user guide and expanded project documentation metadata in PDF reports.
 
 ## Next non-calculation milestones
-- [ ] Full project workspace: save, import and restore project configuration.
-- [ ] Project list / recent projects and revision history.
+- [x] Full project workspace: save, import and restore project configuration snapshots.
+- [x] Project list and revision history within the active workspace archive.
 - [ ] Clear section navigation and guided first-run experience.
 - [ ] Expanded help center, examples and troubleshooting pages.
 
