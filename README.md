@@ -14,6 +14,7 @@ An open-source Python toolkit for **preliminary solar PV system planning**. The 
 - DC battery cable sizing by voltage drop with selection of the next standard copper cross-section.
 - Preliminary fuse rating and cable ampacity coordination screening using user-entered derated ampacity.
 - DC fuse/breaker/isolator rating checks for maximum system voltage, current coordination and prospective fault-current interrupting capacity.
+- Preliminary grounding screen: single vertical earth-rod resistance estimate using measured soil resistivity, plus user-defined PE conductor and bonding-continuity checks.
 - Input validation and automated unit tests.
 
 ## Requirements
@@ -40,7 +41,9 @@ python -m unittest discover -s . -p "test_*.py" -v
 These are illustrative defaults, not universal design values. Adjust them using local solar-resource data and actual equipment datasheets.
 
 ## Important engineering limitations
-This software is an educational preliminary estimator, **not** a certified design tool. It does not yet validate PV string Voc at minimum temperature, MPPT voltage/current windows, short-circuit current, battery charge/discharge limits unless the exact datasheet C-rates are entered, BMS peak limits, motor starting waveforms, cable ampacity, installation derating, fault protection, grounding, lightning protection, or applicable electrical codes. The cable calculation selects a standard cross-section by voltage drop and performs a preliminary ampacity/fuse screen; it must never be used alone to select conductors or protective devices. Have a qualified professional verify every real installation.
+This software is an educational preliminary estimator, **not** a certified design tool. It does not yet validate PV string Voc at minimum temperature, MPPT voltage/current windows, short-circuit current, battery charge/discharge limits unless the exact datasheet C-rates are entered, BMS peak limits, motor starting waveforms, cable ampacity, installation derating, fault protection, grounding-system arrays, touch/step voltage, fault-loop impedance, lightning protection, or applicable electrical codes. The cable calculation selects a standard cross-section by voltage drop and performs a preliminary ampacity/fuse screen; it must never be used alone to select conductors or protective devices. Have a qualified professional verify every real installation.
+
+The grounding estimate uses a simplified uniform-soil single-rod equation only. It does not calculate multiple-electrode interaction, grounding grids, touch/step voltage or fault-loop impedance. PE conductor minimums, electrode resistance targets and bonding test limits must be taken from the applicable local standard and project specification; the software supplies no universal pass threshold.
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). Please include calculation references, units, assumptions, and tests with engineering changes.
