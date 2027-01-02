@@ -448,6 +448,40 @@ try:
     except ValueError as exc:
         st.error(f"Grounding calculation error: {exc}")
     
+    st.subheader("AC cable voltage-drop screening")
+    st.caption("Estimate single- or three-phase AC voltage drop. Enter the actual derated cable ampacity from the applicable cable table; this tool does not determine ampacity.")
+    from ac_cable_calculator import calculate_ac_cable_voltage_drop
+    ac_cols = st.columns(3)
+    with ac_cols[0]:
+        ac_phase = st.selectbox("AC circuit", ["single-phase", "three-phase"])
+        ac_voltage = st.number_input("AC nominal voltage (V)", min_value=1.0, value=230.0 if ac_phase == "single-phase" else 400.0, step=1.0, key="ac_cable_voltage")
+        ac_current = st.number_input("AC design current (A)", min_value=0.1, value=20.0, step=1.0)
+    with ac_cols[1]:
+        ac_length = st.number_input("AC cable one-way length (m)", min_value=0.1, value=20.0, step=1.0)
+        ac_area = st.selectbox("Conductor cross-section (mm²)", [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240], index=3)
+        ac_temp = st.number_input("Conductor operating temperature (°C)", min_value=-50.0, max_value=250.0, value=70.0, step=5.0)
+    with ac_cols[2]:
+        ac_pf = st.slider("AC power factor", 0.01, 1.0, 0.90, 0.01)
+        ac_reactance = st.number_input("Cable reactance (Ω/km per conductor; 0 if unknown)", min_value=0.0, value=0.0, step=0.01, format="%.3f")
+        ac_drop_limit = st.number_input("Maximum voltage drop (%)", min_value=0.1, max_value=20.0, value=3.0, step=0.5)
+        ac_ampacity = st.number_input("Derated cable ampacity (A)", min_value=0.1, value=25.0, step=1.0)
+    ac_cable_result = None
+    try:
+        ac_cable_result = calculate_ac_cable_voltage_drop(
+            ac_current, ac_length, ac_voltage, float(ac_area), ac_phase, ac_pf,
+            ac_temp, ac_drop_limit, ac_ampacity, reactance_ohm_per_km=ac_reactance)
+        ac_metrics = st.columns(3)
+        ac_metrics[0].metric("Voltage drop", f'{ac_cable_result["voltage_drop_v"]:.2f} V')
+        ac_metrics[1].metric("Voltage drop (%)", f'{ac_cable_result["voltage_drop_percent"]:.2f}%')
+        ac_metrics[2].metric("Hot conductor resistance", f'{ac_cable_result["resistance_ohm_per_km"]:.3f} Ω/km')
+        (st.success if ac_cable_result["voltage_drop_pass"] else st.error)(
+            f'Voltage-drop screen: {"PASS" if ac_cable_result["voltage_drop_pass"] else "EXCEEDS ENTERED LIMIT"}')
+        (st.success if ac_cable_result["ampacity_pass"] else st.error)(
+            f'Ampacity screen: {"PASS" if ac_cable_result["ampacity_pass"] else "EXCEEDS ENTERED DERATED AMPACITY"}')
+        st.warning("Preliminary calculation only. The model uses copper resistance adjusted for conductor temperature and optional entered reactance. It does not determine cable ampacity, installation derating, neutral loading, harmonics, protective-device coordination, short-circuit withstand or compliance with local wiring rules. Confirm conductor material and cable data.")
+    except ValueError as exc:
+        st.error(f"AC cable calculation error: {exc}")
+
     st.subheader("Daily load profile")
     st.plotly_chart(px.bar(chart_rows, x="Appliance", y="Daily energy (Wh)",
                            title="Estimated daily energy by appliance"),
@@ -464,6 +498,7 @@ try:
         "battery_current": battery_current_result if "battery_current_result" in locals() else None,
         "battery_cable": cable_result if "cable_result" in locals() else None,
         "dc_protection": protection_result if "protection_result" in locals() else None,
+        "ac_cable": ac_cable_result,
         "grounding": grounding_result,
         "wenner": wenner_result,
         "inverter_va": result.inverter_va,
