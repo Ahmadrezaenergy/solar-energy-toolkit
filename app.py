@@ -294,12 +294,14 @@ default_loads = st.session_state.get("project_loads_override", [
     {"Appliance": "LED lights", "Quantity": 5, "Power (W)": 10, "Hours/day": 5.0},
     {"Appliance": "Laptop", "Quantity": 1, "Power (W)": 65, "Hours/day": 4.0},
     {"Appliance": "Fan", "Quantity": 1, "Power (W)": 50, "Hours/day": 6.0},
-])\nloads = st.data_editor(default_loads, num_rows="dynamic", use_container_width=True, key="loads_editor",
+])
+loads = st.data_editor(default_loads, num_rows="dynamic", use_container_width=True, key="loads_editor",
                        column_config={
                            "Quantity": st.column_config.NumberColumn(min_value=0, step=1),
                            "Power (W)": st.column_config.NumberColumn(min_value=0),
                            "Hours/day": st.column_config.NumberColumn(min_value=0, max_value=24),
                        })
+report_payload = None
 try:
     appliances = []
     chart_rows = []
@@ -652,7 +654,7 @@ current_project_data = {
         "controller_a": report_payload["controller_a"],
     },
 }
-if st.button("Save current design as a new project revision", type="primary", use_container_width=True):
+if st.button("Save current design as a new project revision", type="primary", use_container_width=True, disabled=report_payload is None):
     try:
         updated_workspace, project_key, revision_number = add_revision(workspace, current_project_data)
         st.session_state["project_workspace"] = updated_workspace
