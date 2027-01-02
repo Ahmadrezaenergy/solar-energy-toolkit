@@ -267,6 +267,29 @@ def build_pdf_report(report_data):
             ])))
             story.append(Paragraph("AC voltage-drop estimate uses copper resistance temperature correction and optional user-entered cable reactance. Ampacity is user-supplied after derating. This is not a cable selection or wiring-code compliance approval.", styles["SmallBrand"]))
 
+        ac_short_circuit = report_data.get("ac_short_circuit")
+        if ac_short_circuit:
+            story.append(Spacer(1, 5))
+            story.append(Paragraph("AC short-circuit withstand screening", styles["BodyBrand"]))
+            sc_rows = [
+                ["PARAMETER", "CALCULATED VALUE"],
+                ["Prospective fault current / clearing time", f'{ac_short_circuit["prospective_fault_current_a"]:.1f} A / {ac_short_circuit["clearing_time_s"]:.3f} s'],
+                ["Conductor area / k-factor", f'{ac_short_circuit["conductor_area_mm2"]:g} mm² / {ac_short_circuit["k_factor"]:g}'],
+                ["Allowable adiabatic fault current", f'{ac_short_circuit["allowable_fault_current_a"]:.1f} A'],
+                ["Required I²t / conductor limit", f'{ac_short_circuit["required_i2t_a2s"]:.1f} / {ac_short_circuit["conductor_i2t_limit_a2s"]:.1f} A²s'],
+                ["Conductor withstand", "PASS" if ac_short_circuit["conductor_withstand_pass"] else "FAIL"],
+                ["Device breaking capacity", f'{ac_short_circuit["device_breaking_capacity_ka"]:.2f} kA — {"PASS" if ac_short_circuit["device_breaking_capacity_pass"] else "FAIL"}'],
+                ["Device / system maximum voltage", f'{ac_short_circuit["device_voltage_rating_v"]:.1f} / {ac_short_circuit["system_max_voltage_v"]:.1f} V — {"PASS" if ac_short_circuit["device_voltage_rating_pass"] else "FAIL"}'],
+            ]
+            story.append(Table(sc_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ])))
+            story.append(Paragraph("Screening applies the adiabatic I²t ≤ k²S² relation. Fault current, clearing time and k-factor must be verified from the actual system study, conductor data and protective-device curves. It does not verify selectivity, peak making capacity or current-limiting let-through energy.", styles["SmallBrand"]))
+
         dc_protection = report_data.get("dc_protection")
         if dc_protection:
             story.append(Spacer(1, 5))
