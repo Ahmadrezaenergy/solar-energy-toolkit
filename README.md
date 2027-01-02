@@ -19,6 +19,8 @@ An open-source Python toolkit for **preliminary solar PV system planning**. The 
 - Preliminary grounding screen: Wenner four-point apparent soil-resistivity calculation, single vertical earth-rod estimate, and user-defined PE conductor / bonding-continuity checks.
 - Input validation and automated unit tests.
 
+- In-app user guide and project-documentation metadata (project ID, revision, stage and notes) in the PDF report.
+
 ## Requirements
 - Python 3.10 or newer
 - Streamlit, Plotly and ReportLab (see `requirements.txt`)
