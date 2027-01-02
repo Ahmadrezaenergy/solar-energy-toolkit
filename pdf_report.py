@@ -196,6 +196,29 @@ def build_pdf_report(report_data):
             ])))
             story.append(Paragraph("C-rate limits must be copied from the exact battery datasheet. This preliminary comparison does not verify BMS peak limits, temperature derating, charge-source capability, cables or protection.", styles["SmallBrand"]))
 
+        battery_cable = report_data.get("battery_cable")
+        if battery_cable:
+            story.append(Spacer(1, 5))
+            story.append(Paragraph("Battery DC cable and fuse screening", styles["BodyBrand"]))
+            cable_rows = [
+                ["PARAMETER", "ESTIMATED VALUE"],
+                ["Minimum copper area by voltage drop", f'{battery_cable["minimum_area_mm2"]:.2f} mm²'],
+                ["Next standard copper size", f'{battery_cable["selected_area_mm2"]:g} mm²'],
+                ["Calculated voltage drop", f'{battery_cable["actual_drop_percent"]:.2f}%'],
+                ["Derated cable ampacity entered", f'{battery_cable["derated_cable_ampacity_a"]:.1f} A'],
+                ["Candidate fuse rating", f'{battery_cable["suggested_fuse_a"]} A' if battery_cable["suggested_fuse_a"] else "No suitable candidate"],
+            ]
+            if battery_cable["fuse_check"] is not None:
+                cable_rows.append(["Selected fuse screening", "PASS" if battery_cable["fuse_check"]["screen_pass"] else "FAIL"])
+            story.append(Table(cable_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ])))
+            story.append(Paragraph("Preliminary screening only. Cable ampacity must be entered after installation and temperature derating. Final fuse selection must verify DC voltage rating, interrupting capacity, time-current characteristics, battery fault current, conductor protection and applicable standards.", styles["SmallBrand"]))
+
     story += [Paragraph("3. Energy profile", styles["SectionBrand"])]
     load_items = []
     for item in report_data["loads"]:
