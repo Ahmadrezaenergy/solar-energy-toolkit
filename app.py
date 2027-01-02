@@ -275,6 +275,34 @@ try:
     cols[0].metric("Battery capacity", f"{result.battery_ah:,.0f} Ah @ {voltage} V")
     cols[1].metric("Inverter estimate", f"{result.inverter_va:,.0f} VA")
     cols[2].metric("MPPT output current", f"{result.controller_output_a:,.1f} A")
+    st.subheader("Battery bank configuration")
+    st.caption("Configure identical battery units in series and parallel to meet the estimated bank voltage and Ah capacity.")
+    from battery_bank_calculator import calculate_battery_bank
+    battery_cols = st.columns(2)
+    with battery_cols[0]:
+        battery_unit_voltage = st.selectbox("Individual battery voltage (V)", [2, 6, 12, 24, 48], index=2)
+    with battery_cols[1]:
+        battery_unit_capacity = st.number_input("Individual battery capacity (Ah)", min_value=1.0, value=100.0, step=5.0)
+    battery_bank_result = None
+    try:
+        battery_bank_result = calculate_battery_bank(
+            float(voltage), result.battery_ah, float(battery_unit_voltage),
+            float(battery_unit_capacity), float(dod)
+        )
+        bank_metrics = st.columns(3)
+        bank_metrics[0].metric("Batteries in series", str(battery_bank_result["series_batteries"]))
+        bank_metrics[1].metric("Parallel strings", str(battery_bank_result["parallel_strings"]))
+        bank_metrics[2].metric("Total battery units", str(battery_bank_result["total_batteries"]))
+        bank_metrics = st.columns(3)
+        bank_metrics[0].metric("Installed bank capacity", f'{battery_bank_result["installed_capacity_ah"]:,.0f} Ah')
+        bank_metrics[1].metric("Nominal bank energy", f'{battery_bank_result["nominal_energy_kwh"]:,.2f} kWh')
+        bank_metrics[2].metric("Usable energy at selected DoD", f'{battery_bank_result["usable_energy_kwh"]:,.2f} kWh')
+        st.info(
+            f'Configuration: {battery_bank_result["series_batteries"]} in series × {battery_bank_result["parallel_strings"]} parallel string(s). Capacity margin: {battery_bank_result["capacity_margin_ah"]:,.1f} Ah.'
+        )
+        st.warning("Preliminary configuration only. Confirm battery chemistry, manufacturer-approved series/parallel limits, BMS compatibility, charge/discharge current, balancing, fuses and cable sizing before installation.")
+    except ValueError as exc:
+        st.error(f"Battery bank configuration error: {exc}")
     st.subheader("Daily load profile")
     st.plotly_chart(px.bar(chart_rows, x="Appliance", y="Daily energy (Wh)",
                            title="Estimated daily energy by appliance"),
@@ -286,6 +314,7 @@ try:
         "pv_w": result.pv_array_w,
         "battery_ah": result.battery_ah,
         "battery_v": voltage,
+        "battery_bank": battery_bank_result,
         "inverter_va": result.inverter_va,
         "controller_a": result.controller_output_a,
         "loads": loads,
