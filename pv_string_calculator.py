@@ -16,6 +16,16 @@ def estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, nmot_c):
     return ambient_temp_c + ((nmot_c - 20.0) / 800.0) * irradiance_w_m2
 
 
+
+def estimate_cell_temperature_range(ambient_temp_c, irradiance_w_m2, nmot_c, nmot_tolerance_c=3.0):
+    """Return the estimated cell-temperature range from NMOT tolerance."""
+    if nmot_tolerance_c < 0 or nmot_tolerance_c > 10:
+        raise ValueError("NMOT tolerance must be between 0 and 10 °C")
+    low = estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, nmot_c - nmot_tolerance_c)
+    high = estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, nmot_c + nmot_tolerance_c)
+    return low, high
+
+
 def _correct_voltage(stc_voltage, temperature_c, coefficient_pct_c):
     return stc_voltage * (1 + (coefficient_pct_c / 100) * (temperature_c - 25.0))
 
