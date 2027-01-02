@@ -21,7 +21,8 @@ PV_MODULES = {
         "temp_coeff_pmax_pct_c": -0.29,
         "temp_coeff_isc_pct_c": 0.05,
         "temp_coeff_vmp_pct_c": None,
-        "source_note": "Manufacturer datasheet, STC and temperature characteristics, 590T column. Vmp coefficient not published.",
+        "nmot_c": 41.0,
+        "source_note": "Manufacturer datasheet, STC, NMOT 41 ± 3 °C and temperature characteristics, 590T column. Vmp coefficient not published.",
     },
     "Canadian Solar CS6W-600T (TOPHiKu6)": {
         "manufacturer": "Canadian Solar",
@@ -39,7 +40,8 @@ PV_MODULES = {
         "temp_coeff_pmax_pct_c": -0.29,
         "temp_coeff_isc_pct_c": 0.05,
         "temp_coeff_vmp_pct_c": None,
-        "source_note": "Manufacturer datasheet, STC and temperature characteristics, 600T column. Vmp coefficient not published.",
+        "nmot_c": 41.0,
+        "source_note": "Manufacturer datasheet, STC, NMOT 41 ± 3 °C and temperature characteristics, 600T column. Vmp coefficient not published.",
     },
     "Canadian Solar CS6.1-54TM-455H": {
         "manufacturer": "Canadian Solar",
@@ -57,6 +59,7 @@ PV_MODULES = {
         "temp_coeff_pmax_pct_c": -0.29,
         "temp_coeff_isc_pct_c": 0.05,
         "temp_coeff_vmp_pct_c": None,
-        "source_note": "Manufacturer datasheet, STC and temperature characteristics, 455H column. Vmp coefficient not published.",
+        "nmot_c": 42.0,
+        "source_note": "Manufacturer datasheet, STC, NMOT 42 ± 3 °C and temperature characteristics, 455H column. Vmp coefficient not published.",
     },
 }
