@@ -31,6 +31,51 @@ st.caption(f"{module['manufacturer']} · {module['model']} · {module['technolog
 st.markdown(f"[Open manufacturer datasheet]({module['datasheet']})")
 st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm the exact model suffix, datasheet revision and module label before design use.")
 
+
+st.divider()
+st.subheader("PV string & array calculator")
+st.caption("Enter the inverter/MPPT limits from its official datasheet. Results below use module STC ratings.")
+from pv_string_calculator import calculate_pv_strings
+
+string_cols = st.columns(2)
+with string_cols[0]:
+    series_count = st.number_input("Modules in series per string", min_value=1, value=8, step=1)
+    parallel_count = st.number_input("Parallel strings", min_value=1, value=2, step=1)
+with string_cols[1]:
+    mppt_min = st.number_input("MPPT minimum voltage (V)", min_value=1.0, value=150.0, step=5.0)
+    mppt_max = st.number_input("MPPT maximum voltage (V)", min_value=1.0, value=500.0, step=5.0)
+    max_pv_voltage = st.number_input("Maximum PV open-circuit input voltage (V)", min_value=1.0, value=600.0, step=10.0)
+    max_mppt_current = st.number_input("Maximum MPPT input current (A)", min_value=0.1, value=30.0, step=1.0)
+
+try:
+    string_result = calculate_pv_strings(
+        module, int(series_count), int(parallel_count),
+        mppt_min, mppt_max, max_pv_voltage, max_mppt_current
+    )
+    st.markdown("**Calculated array values (STC)**")
+    string_metrics = st.columns(4)
+    string_metrics[0].metric("Total modules", str(string_result["total_modules"]))
+    string_metrics[1].metric("Array power", f'{string_result["array_power_w"]:,.0f} W')
+    string_metrics[2].metric("String Vmp", f'{string_result["string_vmp_v"]:,.1f} V')
+    string_metrics[3].metric("String Voc", f'{string_result["string_voc_stc_v"]:,.1f} V')
+    current_metrics = st.columns(2)
+    current_metrics[0].metric("Array Imp", f'{string_result["array_imp_a"]:,.2f} A')
+    current_metrics[1].metric("Array Isc (STC)", f'{string_result["array_isc_a"]:,.2f} A')
+    checks = [
+        ("String Vmp within MPPT window at STC", string_result["mppt_vmp_in_range_stc"]),
+        ("String Voc below controller maximum at STC", string_result["voc_below_controller_limit_stc"]),
+        ("String Voc below module system-voltage rating at STC", string_result["voc_below_module_limit_stc"]),
+        ("Array Imp below entered MPPT input-current limit", string_result["imp_below_controller_limit"]),
+    ]
+    for label, passed in checks:
+        if passed:
+            st.success(f"PASS — {label}")
+        else:
+            st.error(f"CHECK REQUIRED — {label}")
+    st.warning("Important: These are STC screening checks, not a safety approval. Cold-weather Voc rises and hot-weather Vmp falls. This version does not apply module temperature coefficients, code-required current factors, or protection-device checks. Verify the exact inverter and module datasheets before installation.")
+except ValueError as exc:
+    st.error(f"PV string input error: {exc}")
+
 st.subheader("Daily electrical loads")
 default_loads = [
     {"Appliance": "LED lights", "Quantity": 5, "Power (W)": 10, "Hours/day": 5.0},
