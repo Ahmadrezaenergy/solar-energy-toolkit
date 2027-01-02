@@ -107,6 +107,10 @@ def build_pdf_report(report_data):
     client = escape(str(report_data.get("client_name") or "Not specified"))
     location = escape(str(report_data.get("project_location") or "Not specified"))
     designer = escape(str(report_data.get("designer_name") or "Not specified"))
+    project_id = escape(str(report_data.get("project_id") or "Not specified"))
+    revision = escape(str(report_data.get("project_revision") or "Rev 0"))
+    design_stage = escape(str(report_data.get("design_stage") or "Not specified"))
+    project_notes = escape(str(report_data.get("project_notes") or "No additional project notes."))
     module = report_data["module"]
 
     story = []
@@ -124,8 +128,10 @@ def build_pdf_report(report_data):
     story += [brand_header, Spacer(1, 8)]
     metadata_rows = [
         ["PROJECT", Paragraph(project, styles["BodyBrand"]), "DATE", date.today().isoformat()],
+        ["PROJECT ID", Paragraph(project_id, styles["BodyBrand"]), "REVISION", Paragraph(revision, styles["BodyBrand"])],
         ["PREPARED FOR", Paragraph(client, styles["BodyBrand"]), "LOCATION", Paragraph(location, styles["BodyBrand"])],
-        ["PREPARED BY", Paragraph(designer, styles["BodyBrand"]), "MODULE", Paragraph(escape(str(module.get("model", "Not specified"))), styles["BodyBrand"])],
+        ["PREPARED BY", Paragraph(designer, styles["BodyBrand"]), "STAGE", Paragraph(design_stage, styles["BodyBrand"])],
+        ["PV MODULE", Paragraph(escape(str(module.get("model", "Not specified"))), styles["BodyBrand"]), "REPORT", "Preliminary"],
     ]
     meta = Table(metadata_rows, colWidths=[25 * mm, 61 * mm, 22 * mm, 62 * mm])
     meta.setStyle(TableStyle([
@@ -135,7 +141,7 @@ def build_pdf_report(report_data):
         ("FONTSIZE", (0, 0), (-1, -1), 7), ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#D7E1E8")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("PADDING", (0, 0), (-1, -1), 5),
     ]))
-    story += [meta, Spacer(1, 8), Paragraph("1. System sizing summary", styles["SectionBrand"])]
+    story += [meta, Spacer(1, 5), Paragraph("PROJECT NOTES / SCOPE", styles["SectionBrand"]), Paragraph(project_notes or "No additional project notes.", styles["BodyBrand"]), Spacer(1, 4), Paragraph("1. System sizing summary", styles["SectionBrand"])]
 
     summary_rows = [["DESIGN PARAMETER", "ESTIMATED VALUE"]] + [
         ["Daily energy consumption", f"{report_data['daily_wh']:,.1f} Wh/day"],
