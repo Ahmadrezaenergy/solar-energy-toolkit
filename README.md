@@ -11,7 +11,8 @@ An open-source Python toolkit for **preliminary solar PV system planning**. The 
 - Battery charge/discharge current estimates checked against user-entered C-rate limits from the exact manufacturer datasheet.
 - Indicative inverter VA estimate using running load, power factor, and a surge factor.
 - Preliminary MPPT controller output-current estimate.
-- DC cable cross-section estimate from a chosen voltage-drop limit.
+- DC battery cable sizing by voltage drop with selection of the next standard copper cross-section.
+- Preliminary fuse rating and cable ampacity coordination screening using user-entered derated ampacity.
 - Input validation and automated unit tests.
 
 ## Requirements
@@ -38,7 +39,7 @@ python -m unittest discover -s . -p "test_*.py" -v
 These are illustrative defaults, not universal design values. Adjust them using local solar-resource data and actual equipment datasheets.
 
 ## Important engineering limitations
-This software is an educational preliminary estimator, **not** a certified design tool. It does not yet validate PV string Voc at minimum temperature, MPPT voltage/current windows, short-circuit current, battery charge/discharge limits unless the exact datasheet C-rates are entered, BMS peak limits, motor starting waveforms, cable ampacity, installation derating, fault protection, grounding, lightning protection, or applicable electrical codes. The cable calculation checks voltage drop only; it must never be used alone to select a cable. Have a qualified professional verify every real installation.
+This software is an educational preliminary estimator, **not** a certified design tool. It does not yet validate PV string Voc at minimum temperature, MPPT voltage/current windows, short-circuit current, battery charge/discharge limits unless the exact datasheet C-rates are entered, BMS peak limits, motor starting waveforms, cable ampacity, installation derating, fault protection, grounding, lightning protection, or applicable electrical codes. The cable calculation selects a standard cross-section by voltage drop and performs a preliminary ampacity/fuse screen; it must never be used alone to select conductors or protective devices. Have a qualified professional verify every real installation.
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). Please include calculation references, units, assumptions, and tests with engineering changes.
