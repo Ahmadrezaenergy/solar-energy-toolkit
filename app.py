@@ -2,6 +2,7 @@
 import streamlit as st
 import plotly.express as px
 from solar_calculator import estimate_system
+from pv_modules import PV_MODULES
 
 st.set_page_config(page_title="Solar Energy Toolkit", page_icon="☀️", layout="wide")
 st.title("☀️ Solar Energy Toolkit")
@@ -17,6 +18,18 @@ with st.sidebar:
     inv_eff = st.slider("Inverter efficiency", 0.10, 1.00, 0.90, 0.01)
     surge = st.number_input("Inverter surge factor", min_value=1.0, value=1.25, step=0.05)
     pf = st.slider("Power factor", 0.10, 1.00, 0.80, 0.01)
+
+st.subheader("PV module catalogue")
+module_name = st.selectbox("Select a real PV module model", list(PV_MODULES.keys()))
+module = PV_MODULES[module_name]
+module_cols = st.columns(4)
+module_cols[0].metric("Rated power", f"{module['pmax_w']} W")
+module_cols[1].metric("Voc / Vmp", f"{module['voc_v']} / {module['vmp_v']} V")
+module_cols[2].metric("Isc / Imp", f"{module['isc_a']} / {module['imp_a']} A")
+module_cols[3].metric("Max. series fuse", f"{module['max_series_fuse_a']} A")
+st.caption(f"{module['manufacturer']} · {module['model']} · {module['technology']} · STC ratings")
+st.markdown(f"[Open manufacturer datasheet]({module['datasheet']})")
+st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm the exact model suffix, datasheet revision and module label before design use.")
 
 st.subheader("Daily electrical loads")
 default_loads = [
