@@ -98,3 +98,30 @@ PV_MODULES = {
         "source_note": "Trina Solar manufacturer datasheet DT-M-0045-H, 620 W STC column; NOCT 43 ± 2 °C. Vmp coefficient not published.",
     },
 }
+
+def validate_custom_module(module):
+    """Validate user-entered module data before it is used in calculations."""
+    required_positive = (
+        "pmax_w", "vmp_v", "imp_a", "voc_v", "isc_a",
+        "max_series_fuse_a", "max_system_voltage_v", "thermal_rating_c",
+    )
+    for key in required_positive:
+        value = module.get(key)
+        if value is None or value <= 0:
+            raise ValueError(f"{key} must be greater than zero")
+    if module["vmp_v"] >= module["voc_v"]:
+        raise ValueError("Vmp must be lower than Voc")
+    if module["imp_a"] > module["isc_a"]:
+        raise ValueError("Imp must not exceed Isc")
+    if module["thermal_rating_type"] not in ("NOCT", "NMOT"):
+        raise ValueError("Thermal rating type must be NOCT or NMOT")
+    if not 20 <= module["thermal_rating_c"] <= 60:
+        raise ValueError("NOCT/NMOT rating must be between 20 and 60 °C")
+    tolerance = module.get("thermal_rating_tolerance_c", 3.0)
+    if not 0 <= tolerance <= 10:
+        raise ValueError("Thermal rating tolerance must be between 0 and 10 °C")
+    for key in ("temp_coeff_voc_pct_c", "temp_coeff_vmp_pct_c"):
+        value = module.get(key)
+        if value is not None and not -2.0 <= value <= 1.0:
+            raise ValueError(f"{key} is outside the accepted input range")
+    return module
