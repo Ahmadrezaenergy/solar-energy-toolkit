@@ -24,7 +24,12 @@ if "pending_project_restore" in st.session_state:
         st.session_state["project_loads_override"] = _restore["loads"]
     st.session_state.pop("loads_editor", None)
     if isinstance(_restore.get("custom_pv_modules"), dict):
+        for _profile in _restore["custom_pv_modules"].values():
+            validate_custom_module(_profile)
         st.session_state["custom_pv_modules"] = _restore["custom_pv_modules"]
+    st.session_state["project_restore_notice"] = _restore.get("project", {}).get("project_name", "Saved project")
+if "project_restore_notice" in st.session_state:
+    st.success(f"Opened saved project: {st.session_state.pop('project_restore_notice')}")
 
 st.title("☀️ Solar Energy Toolkit")
 st.caption("Preliminary engineering estimates for off-grid and hybrid PV systems")
