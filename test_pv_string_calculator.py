@@ -1,27 +1,39 @@
 import unittest
-
 from pv_modules import PV_MODULES
 from pv_string_calculator import calculate_pv_strings
-
 
 class PVStringCalculatorTests(unittest.TestCase):
     def setUp(self):
         self.module = PV_MODULES["Canadian Solar CS6W-590T (TOPHiKu6)"]
 
     def test_nominal_array_values(self):
-        result = calculate_pv_strings(self.module, 10, 2, 300, 500, 600, 30)
-        self.assertEqual(result["total_modules"], 20)
-        self.assertEqual(result["array_power_w"], 11800)
-        self.assertAlmostEqual(result["string_vmp_v"], 435)
-        self.assertAlmostEqual(result["string_voc_stc_v"], 526)
-        self.assertAlmostEqual(result["array_imp_a"], 27.14)
-        self.assertAlmostEqual(result["array_isc_a"], 28.12)
+        r = calculate_pv_strings(self.module, 10, 2, 300, 500, 600, 30)
+        self.assertEqual(r["total_modules"], 20)
+        self.assertEqual(r["array_power_w"], 11800)
+        self.assertAlmostEqual(r["string_vmp_v"], 435)
+        self.assertAlmostEqual(r["string_voc_stc_v"], 526)
+        self.assertAlmostEqual(r["array_imp_a"], 27.14)
+        self.assertAlmostEqual(r["array_isc_a"], 28.12)
 
-    def test_limit_flags(self):
-        result = calculate_pv_strings(self.module, 12, 3, 300, 500, 600, 30)
-        self.assertFalse(result["mppt_vmp_in_range_stc"])
-        self.assertFalse(result["voc_below_controller_limit_stc"])
-        self.assertFalse(result["imp_below_controller_limit"])
+    def test_temperature_effect_on_voc(self):
+        r = calculate_pv_strings(self.module, 10, 2, 300, 500, 600, 30, -10, 70)
+        self.assertGreater(r["voc_cold_v"], r["string_voc_stc_v"])
+        self.assertLess(r["voc_hot_v"], r["string_voc_stc_v"])
+
+    def test_vmp_not_guessed_without_datasheet_coefficient(self):
+        r = calculate_pv_strings(self.module, 10, 2, 300, 500, 600, 30)
+        self.assertFalse(r["vmp_temp_check_available"])
+        self.assertIsNone(r["vmp_hot_v"])
+
+    def test_manual_vmp_coefficient(self):
+        r = calculate_pv_strings(self.module, 10, 2, 300, 500, 600, 30,
+                                 vmp_temp_coeff_pct_c=-0.30)
+        self.assertTrue(r["vmp_temp_check_available"])
+        self.assertLess(r["vmp_hot_v"], r["string_vmp_v"])
+
+    def test_cold_voc_limit(self):
+        r = calculate_pv_strings(self.module, 12, 1, 300, 600, 600, 20, -20, 70)
+        self.assertFalse(r["voc_below_controller_limit_cold"])
 
     def test_invalid_mppt_window(self):
         with self.assertRaises(ValueError):
@@ -31,6 +43,9 @@ class PVStringCalculatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_pv_strings(self.module, 5.5, 1, 100, 500, 600, 20)
 
+    def test_invalid_temperature_range(self):
+        with self.assertRaises(ValueError):
+            calculate_pv_strings(self.module, 5, 1, 100, 500, 600, 20, 70, -10)
 
 if __name__ == "__main__":
     unittest.main()
