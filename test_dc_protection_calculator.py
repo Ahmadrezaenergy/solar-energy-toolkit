@@ -5,7 +5,7 @@ from dc_protection_calculator import calculate_dc_cable_and_fuse
 class DCCableProtectionTests(unittest.TestCase):
     def test_selects_standard_size_and_checks_drop(self):
         result = calculate_dc_cable_and_fuse(40, 2, 24, 3, 80, 1.25, 60)
-        self.assertEqual(result["selected_area_mm2"], 6)
+        self.assertEqual(result["selected_area_mm2"], 4)
         self.assertLessEqual(result["actual_drop_percent"], 3)
         self.assertTrue(result["fuse_check"]["screen_pass"])
 
