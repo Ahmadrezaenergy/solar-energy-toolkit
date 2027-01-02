@@ -406,6 +406,35 @@ try:
             st.error(f"DC cable/fuse calculation error: {exc}")
     except ValueError as exc:
         st.error(f"Battery bank configuration error: {exc}")
+    st.subheader("Grounding & earthing assessment")
+    st.caption("Enter measured soil resistivity and acceptance criteria from the applicable local code / project specification. The rod equation estimates one isolated vertical electrode in uniform soil only.")
+    from grounding_calculator import calculate_grounding_screen
+    ground_cols = st.columns(2)
+    with ground_cols[0]:
+        soil_resistivity = st.number_input("Measured soil resistivity (Ω·m)", min_value=1.0, value=100.0, step=5.0)
+        earth_rod_length = st.number_input("Vertical earth rod length (m)", min_value=0.2, value=3.0, step=0.1)
+        earth_rod_diameter = st.number_input("Earth rod diameter (mm)", min_value=4.0, value=16.0, step=1.0)
+        earth_target_resistance = st.number_input("Project / code electrode resistance target (Ω)", min_value=0.1, value=25.0, step=1.0)
+    with ground_cols[1]:
+        pe_installed = st.number_input("Installed PE conductor cross-section (mm²)", min_value=0.5, value=16.0, step=1.0)
+        pe_required = st.number_input("Required PE cross-section from applicable standard (mm²)", min_value=0.5, value=10.0, step=1.0)
+        bonding_measured = st.number_input("Measured bonding continuity resistance (Ω)", min_value=0.0, value=0.2, step=0.05, format="%.3f")
+        bonding_limit = st.number_input("Project / test-standard continuity limit (Ω)", min_value=0.001, value=1.0, step=0.1, format="%.3f")
+    grounding_result = None
+    try:
+        grounding_result = calculate_grounding_screen(soil_resistivity, earth_rod_length, earth_rod_diameter, earth_target_resistance, pe_installed, pe_required, bonding_measured, bonding_limit)
+        st.metric("Estimated resistance — one vertical rod", f'{grounding_result["estimated_single_rod_resistance_ohm"]:.2f} Ω')
+        ground_checks = [
+            ("Estimated electrode resistance vs entered target", grounding_result["checks"]["electrode_resistance_pass"]),
+            ("PE conductor size vs entered standard minimum", grounding_result["checks"]["protective_earth_conductor_pass"]),
+            ("Measured bonding continuity vs entered limit", grounding_result["checks"]["bonding_continuity_pass"]),
+        ]
+        for check_name, passed in ground_checks:
+            (st.success if passed else st.error)(f'{check_name}: {"PASS" if passed else "FAIL"}')
+        st.warning("This simplified single-rod estimate assumes homogeneous soil. It does not design an electrode array/grid or verify touch/step voltage, fault-loop impedance, RCD operation, lightning protection, corrosion, burial depth, conductor thermal withstand or local-code compliance. Soil resistivity should be measured on site; PE sizing and acceptance limits must come from the applicable standard and installation design.")
+    except ValueError as exc:
+        st.error(f"Grounding calculation error: {exc}")
+    
     st.subheader("Daily load profile")
     st.plotly_chart(px.bar(chart_rows, x="Appliance", y="Daily energy (Wh)",
                            title="Estimated daily energy by appliance"),
@@ -422,6 +451,7 @@ try:
         "battery_current": battery_current_result if "battery_current_result" in locals() else None,
         "battery_cable": cable_result if "cable_result" in locals() else None,
         "dc_protection": protection_result if "protection_result" in locals() else None,
+        "grounding": grounding_result,
         "inverter_va": result.inverter_va,
         "controller_a": result.controller_output_a,
         "loads": loads,
