@@ -244,6 +244,29 @@ def build_pdf_report(report_data):
                 ("PADDING", (0, 0), (-1, -1), 6),
             ])))
             story.append(Paragraph("Wenner apparent resistivity uses shallow-electrode approximation rho=2*pi*a*R. Single-rod estimate assumes uniform soil and does not model electrode arrays, touch/step voltage, fault-loop impedance, lightning protection or code compliance. All PE minimums, electrode targets and bonding limits are user-entered from the applicable standard / project specification.", styles["SmallBrand"]))
+        ac_cable = report_data.get("ac_cable")
+        if ac_cable:
+            story.append(Spacer(1, 5))
+            story.append(Paragraph("AC cable voltage-drop screening", styles["BodyBrand"]))
+            ac_rows = [
+                ["PARAMETER", "CALCULATED VALUE"],
+                ["Circuit / nominal voltage", f'{ac_cable["phase"]} / {ac_cable["voltage_v"]:.1f} V'],
+                ["Design current / one-way length", f'{ac_cable["current_a"]:.1f} A / {ac_cable["one_way_length_m"]:.1f} m'],
+                ["Conductor area / temperature", f'{ac_cable["conductor_area_mm2"]:g} mm² / {ac_cable["conductor_temperature_c"]:.1f} °C'],
+                ["Power factor / resistance", f'{ac_cable["power_factor"]:.2f} / {ac_cable["resistance_ohm_per_km"]:.4f} Ω/km'],
+                ["Voltage drop", f'{ac_cable["voltage_drop_v"]:.2f} V ({ac_cable["voltage_drop_percent"]:.2f}%)'],
+                ["Voltage-drop screen", "PASS" if ac_cable["voltage_drop_pass"] else "EXCEEDS ENTERED LIMIT"],
+                ["Entered derated ampacity / screen", f'{ac_cable["derated_ampacity_a"]:.1f} A / {"PASS" if ac_cable["ampacity_pass"] else "FAIL"}'],
+            ]
+            story.append(Table(ac_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ])))
+            story.append(Paragraph("AC voltage-drop estimate uses copper resistance temperature correction and optional user-entered cable reactance. Ampacity is user-supplied after derating. This is not a cable selection or wiring-code compliance approval.", styles["SmallBrand"]))
+
         dc_protection = report_data.get("dc_protection")
         if dc_protection:
             story.append(Spacer(1, 5))
