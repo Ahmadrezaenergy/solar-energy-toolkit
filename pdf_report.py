@@ -173,6 +173,28 @@ def build_pdf_report(report_data):
             ("PADDING", (0, 0), (-1, -1), 6),
         ])))
         story.append(Paragraph("This is a preliminary arithmetic arrangement. Verify chemistry-specific limits, BMS compatibility, charge/discharge current, balancing and protection against the exact battery documentation.", styles["SmallBrand"]))
+        battery_current = report_data.get("battery_current")
+        if battery_current:
+            story.append(Spacer(1, 5))
+            story.append(Paragraph("Battery current-limit check", styles["BodyBrand"]))
+            current_rows = [
+                ["PARAMETER", "ESTIMATED VALUE"],
+                ["Selected chemistry", escape(str(report_data.get("battery_chemistry") or "Not specified"))],
+                ["Maximum charge rate (datasheet)", f'{battery_current["charge_c_rate"]:.2f} C'],
+                ["Maximum charge current", f'{battery_current["maximum_charge_current_a"]:,.1f} A'],
+                ["Maximum continuous discharge rate (datasheet)", f'{battery_current["discharge_c_rate"]:.2f} C'],
+                ["Maximum continuous discharge current", f'{battery_current["maximum_discharge_current_a"]:,.1f} A'],
+                ["Estimated peak-load discharge current", f'{battery_current["required_discharge_current_a"]:,.1f} A'],
+                ["Discharge current check", "WITHIN ENTERED LIMIT" if battery_current["discharge_within_limit"] else "EXCEEDS ENTERED LIMIT"],
+            ]
+            story.append(Table(current_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ])))
+            story.append(Paragraph("C-rate limits must be copied from the exact battery datasheet. This preliminary comparison does not verify BMS peak limits, temperature derating, charge-source capability, cables or protection.", styles["SmallBrand"]))
 
     story += [Paragraph("3. Energy profile", styles["SectionBrand"])]
     load_items = []
