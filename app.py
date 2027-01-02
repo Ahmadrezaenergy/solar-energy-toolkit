@@ -407,11 +407,24 @@ try:
     except ValueError as exc:
         st.error(f"Battery bank configuration error: {exc}")
     st.subheader("Grounding & earthing assessment")
-    st.caption("Enter measured soil resistivity and acceptance criteria from the applicable local code / project specification. The rod equation estimates one isolated vertical electrode in uniform soil only.")
+    st.caption("Estimate apparent soil resistivity from a field Wenner four-point test, then use it for a preliminary single-rod estimate. Enter acceptance criteria from the applicable local code / project specification.")
+    from wenner_calculator import calculate_wenner_resistivity
     from grounding_calculator import calculate_grounding_screen
+    wenner_cols = st.columns(3)
+    with wenner_cols[0]:
+        wenner_spacing = st.number_input("Wenner probe spacing a (m)", min_value=0.05, value=1.0, step=0.05)
+    with wenner_cols[1]:
+        wenner_resistance = st.number_input("Measured resistance R (Ω)", min_value=0.001, value=15.9, step=0.1)
+    with wenner_cols[2]:
+        wenner_depth = st.number_input("Probe insertion depth (m)", min_value=0.001, value=0.05, step=0.01, format="%.3f")
+    wenner_result = calculate_wenner_resistivity(wenner_spacing, wenner_resistance, wenner_depth)
+    soil_resistivity = wenner_result["apparent_resistivity_ohm_m"]
+    st.metric("Calculated apparent soil resistivity", f"{soil_resistivity:.1f} Ω·m")
+    if not wenner_result["shallow_electrode_assumption_ok"]:
+        st.warning("Probe spacing is less than 20 times insertion depth. The simple rho = 2*pi*a*R approximation may be less accurate; use the appropriate depth-corrected method or test procedure.")
+    st.caption("Wenner relation used: rho = 2*pi*a*R. This is apparent resistivity for the tested spacing/depth, not a full soil-layer model. Repeat at multiple spacings and directions for site characterization.")
     ground_cols = st.columns(2)
     with ground_cols[0]:
-        soil_resistivity = st.number_input("Measured soil resistivity (Ω·m)", min_value=1.0, value=100.0, step=5.0)
         earth_rod_length = st.number_input("Vertical earth rod length (m)", min_value=0.2, value=3.0, step=0.1)
         earth_rod_diameter = st.number_input("Earth rod diameter (mm)", min_value=4.0, value=16.0, step=1.0)
         earth_target_resistance = st.number_input("Project / code electrode resistance target (Ω)", min_value=0.1, value=25.0, step=1.0)
@@ -452,6 +465,7 @@ try:
         "battery_cable": cable_result if "cable_result" in locals() else None,
         "dc_protection": protection_result if "protection_result" in locals() else None,
         "grounding": grounding_result,
+        "wenner": wenner_result,
         "inverter_va": result.inverter_va,
         "controller_a": result.controller_output_a,
         "loads": loads,
