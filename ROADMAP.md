@@ -6,13 +6,14 @@
 - [x] Battery-bank configuration and datasheet-entered charge/discharge C-rate screening.
 - [x] DC cable voltage-drop, fuse coordination and protective-device rating screening.
 - [x] Wenner apparent soil-resistivity and simplified single-earth-rod / PE / bonding checks.
-- [x] AC single-/three-phase cable voltage-drop screening with temperature correction, optional reactance and user-entered derated ampacity.
-- [x] Exportable branded PDF engineering report, graphical dashboard and automated unit tests.
+- [x] AC single-/three-phase cable voltage-drop and AC short-circuit screening.
+- [x] Branded PDF report, graphical dashboard and automated unit tests.
+- [x] In-app user guide and expanded project documentation metadata in PDF reports.
 
-## Future milestones
-- [ ] Load profiles and seasonal energy estimates.
-- [ ] AC protective-device coordination and short-circuit withstand screening.
-- [ ] More complete PV inverter / MPPT compatibility checks from manufacturer datasheets.
-- [ ] Expanded engineering report references and project configuration export.
+## Next non-calculation milestones
+- [ ] Full project workspace: save, import and restore project configuration.
+- [ ] Project list / recent projects and revision history.
+- [ ] Clear section navigation and guided first-run experience.
+- [ ] Expanded help center, examples and troubleshooting pages.
 
-All future electrical features must document assumptions, units, references, limitations and tests. Safety-critical sizing must be independently verified.
+Calculation development is paused while the project focuses on usability, project workflow and documentation.
