@@ -613,73 +613,73 @@ except (ValueError, TypeError, KeyError) as exc:
     st.error(f"Please check the load entries and system parameters: {exc}")
 
 
-    st.divider()
-    st.subheader("Project Workspace")
-    st.caption("Save complete design inputs as versioned JSON project files. Projects in the list below remain in this browser session; export the workspace archive for durable backup or transfer.")
-    workspace = st.session_state["project_workspace"]
-    with st.expander("Import / export project workspace", expanded=True):
-        uploaded_workspace = st.file_uploader("Import workspace archive (.json)", type=["json"], key="project_workspace_upload")
-        if uploaded_workspace is not None:
-            try:
-                imported_workspace = validate_workspace(json.loads(uploaded_workspace.getvalue().decode("utf-8")))
-                st.session_state["project_workspace"] = merge_workspaces(workspace, imported_workspace)
-                st.success("Workspace archive imported and merged.")
-                workspace = st.session_state["project_workspace"]
-            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-                st.error(f"Could not import workspace: {exc}")
-        st.download_button(
-            "Export workspace archive (all projects and revisions)",
-            data=json.dumps(workspace, indent=2, ensure_ascii=False),
-            file_name="solar_energy_project_workspace.json",
-            mime="application/json",
-            use_container_width=True,
-        )
-
-    current_project_data = {
-        "project": {
-            "project_name": project_name, "project_id": project_id,
-            "client_name": client_name, "project_revision": project_revision,
-            "project_location": project_location, "designer_name": designer_name,
-            "design_stage": design_stage, "project_notes": project_notes,
-        },
-        "loads": loads,
-        "widget_state": {key: st.session_state[key] for key in ["sun_hours","voltage","autonomy","pv_eff","dod","inv_eff","surge","pf","pv_module_selector","series_count","parallel_count","mppt_min","mppt_max","max_pv_voltage","max_mppt_current","cold_ambient_temp","cold_irradiance","hot_ambient_temp","hot_irradiance","has_vmp_coefficient","vmp_temp_coeff","project_name","project_id","client_name","project_revision","project_location","designer_name","design_stage","project_notes","battery_unit_voltage","battery_unit_capacity","battery_chemistry","max_charge_c_rate","max_discharge_c_rate","battery_cable_length_m","cable_voltage_drop_limit","derated_cable_ampacity","cable_design_factor","selected_fuse_rating","system_max_dc_voltage","device_voltage_rating","device_current_rating","prospective_fault_current","device_breaking_capacity","poles_in_series","wenner_spacing","wenner_resistance","wenner_depth","earth_rod_length","earth_rod_diameter","earth_target_resistance","pe_installed","pe_required","bonding_measured","bonding_limit","ac_phase","ac_cable_voltage","ac_current","ac_length","ac_area","ac_temp","ac_pf","ac_reactance","ac_drop_limit","ac_ampacity","sc_fault_current","sc_clearing_time","sc_conductor_area","sc_k_factor","sc_breaking_capacity","sc_device_voltage","sc_system_voltage"] if key in st.session_state},
-        "custom_pv_modules": st.session_state.get("custom_pv_modules", {}),
-        "report_summary": {
-            "daily_wh": report_payload["daily_wh"], "monthly_kwh": report_payload["monthly_kwh"],
-            "pv_w": report_payload["pv_w"], "battery_ah": report_payload["battery_ah"],
-            "battery_v": report_payload["battery_v"], "inverter_va": report_payload["inverter_va"],
-            "controller_a": report_payload["controller_a"],
-        },
-    }
-    if st.button("Save current design as a new project revision", type="primary", use_container_width=True):
+st.divider()
+st.subheader("Project Workspace")
+st.caption("Save complete design inputs as versioned JSON project files. Projects in the list below remain in this browser session; export the workspace archive for durable backup or transfer.")
+workspace = st.session_state["project_workspace"]
+with st.expander("Import / export project workspace", expanded=True):
+    uploaded_workspace = st.file_uploader("Import workspace archive (.json)", type=["json"], key="project_workspace_upload")
+    if uploaded_workspace is not None:
         try:
-            updated_workspace, project_key, revision_number = add_revision(workspace, current_project_data)
-            st.session_state["project_workspace"] = updated_workspace
-            st.success(f"Saved {project_name} — revision {revision_number}. Export the workspace archive to keep it permanently.")
-            st.rerun()
-        except ValueError as exc:
-            st.error(f"Could not save project: {exc}")
+            imported_workspace = validate_workspace(json.loads(uploaded_workspace.getvalue().decode("utf-8")))
+            st.session_state["project_workspace"] = merge_workspaces(workspace, imported_workspace)
+            st.success("Workspace archive imported and merged.")
+            workspace = st.session_state["project_workspace"]
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            st.error(f"Could not import workspace: {exc}")
+    st.download_button(
+        "Export workspace archive (all projects and revisions)",
+        data=json.dumps(workspace, indent=2, ensure_ascii=False),
+        file_name="solar_energy_project_workspace.json",
+        mime="application/json",
+        use_container_width=True,
+    )
 
-    workspace = st.session_state["project_workspace"]
-    revision_options = list_revisions(workspace)
-    if revision_options:
-        option_labels = {
-            f"{item['project_key']}::{item['revision_index']}":
-            f"{item['project_name']} · {item['revision_label']} · {item['saved_at']}"
-            for item in revision_options
-        }
-        selected_revision = st.selectbox(
-            "Saved project revision", list(option_labels.keys()),
-            format_func=lambda value: option_labels[value], key="workspace_revision_selector"
-        )
-        selected_info = next(item for item in revision_options if f"{item['project_key']}::{item['revision_index']}" == selected_revision)
-        st.caption(f"Project ID: {selected_info['project_id'] or 'Not specified'} · {len(workspace['projects'][selected_info['project_key']]['revisions'])} saved revision(s) in this project.")
-        if st.button("Open selected revision and restore its inputs", use_container_width=True):
-            st.session_state["pending_project_restore"] = selected_info["data"]
-            st.rerun()
-    else:
-        st.info("No saved projects yet. Save the current design to create the first project record.")
+current_project_data = {
+    "project": {
+        "project_name": project_name, "project_id": project_id,
+        "client_name": client_name, "project_revision": project_revision,
+        "project_location": project_location, "designer_name": designer_name,
+        "design_stage": design_stage, "project_notes": project_notes,
+    },
+    "loads": loads,
+    "widget_state": {key: st.session_state[key] for key in ["sun_hours","voltage","autonomy","pv_eff","dod","inv_eff","surge","pf","pv_module_selector","series_count","parallel_count","mppt_min","mppt_max","max_pv_voltage","max_mppt_current","cold_ambient_temp","cold_irradiance","hot_ambient_temp","hot_irradiance","has_vmp_coefficient","vmp_temp_coeff","project_name","project_id","client_name","project_revision","project_location","designer_name","design_stage","project_notes","battery_unit_voltage","battery_unit_capacity","battery_chemistry","max_charge_c_rate","max_discharge_c_rate","battery_cable_length_m","cable_voltage_drop_limit","derated_cable_ampacity","cable_design_factor","selected_fuse_rating","system_max_dc_voltage","device_voltage_rating","device_current_rating","prospective_fault_current","device_breaking_capacity","poles_in_series","wenner_spacing","wenner_resistance","wenner_depth","earth_rod_length","earth_rod_diameter","earth_target_resistance","pe_installed","pe_required","bonding_measured","bonding_limit","ac_phase","ac_cable_voltage","ac_current","ac_length","ac_area","ac_temp","ac_pf","ac_reactance","ac_drop_limit","ac_ampacity","sc_fault_current","sc_clearing_time","sc_conductor_area","sc_k_factor","sc_breaking_capacity","sc_device_voltage","sc_system_voltage"] if key in st.session_state},
+    "custom_pv_modules": st.session_state.get("custom_pv_modules", {}),
+    "report_summary": {
+        "daily_wh": report_payload["daily_wh"], "monthly_kwh": report_payload["monthly_kwh"],
+        "pv_w": report_payload["pv_w"], "battery_ah": report_payload["battery_ah"],
+        "battery_v": report_payload["battery_v"], "inverter_va": report_payload["inverter_va"],
+        "controller_a": report_payload["controller_a"],
+    },
+}
+if st.button("Save current design as a new project revision", type="primary", use_container_width=True):
+    try:
+        updated_workspace, project_key, revision_number = add_revision(workspace, current_project_data)
+        st.session_state["project_workspace"] = updated_workspace
+        st.success(f"Saved {project_name} — revision {revision_number}. Export the workspace archive to keep it permanently.")
+        st.rerun()
+    except ValueError as exc:
+        st.error(f"Could not save project: {exc}")
+
+workspace = st.session_state["project_workspace"]
+revision_options = list_revisions(workspace)
+if revision_options:
+    option_labels = {
+        f"{item['project_key']}::{item['revision_index']}":
+        f"{item['project_name']} · {item['revision_label']} · {item['saved_at']}"
+        for item in revision_options
+    }
+    selected_revision = st.selectbox(
+        "Saved project revision", list(option_labels.keys()),
+        format_func=lambda value: option_labels[value], key="workspace_revision_selector"
+    )
+    selected_info = next(item for item in revision_options if f"{item['project_key']}::{item['revision_index']}" == selected_revision)
+    st.caption(f"Project ID: {selected_info['project_id'] or 'Not specified'} · {len(workspace['projects'][selected_info['project_key']]['revisions'])} saved revision(s) in this project.")
+    if st.button("Open selected revision and restore its inputs", use_container_width=True):
+        st.session_state["pending_project_restore"] = selected_info["data"]
+        st.rerun()
+else:
+    st.info("No saved projects yet. Save the current design to create the first project record.")
 
 with st.expander("Calculation assumptions"):
     st.write("Results use the project's existing calculation functions. They are preliminary estimates and do not verify PV string voltage/current windows, module temperature limits, battery charge limits, cable ampacity, protection, grounding, or local electrical codes.")
