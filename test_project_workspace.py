@@ -60,6 +60,18 @@ class ProjectWorkspaceTests(unittest.TestCase):
         merged = merge_workspaces(first, second)
         self.assertEqual(len(merged["projects"]["pv-001"]["revisions"]), 2)
 
+
+    def test_unicode_project_name_generates_stable_key(self):
+        workspace, key, _ = add_revision(empty_workspace(), sample(name="پروژه خورشیدی کابل", project_id=""))
+        self.assertNotEqual(key, "untitled-project")
+        self.assertIn("پروژه", key)
+
+    def test_merge_keeps_different_projects_separate(self):
+        first, _, _ = add_revision(empty_workspace(), sample(project_id="PV-001"))
+        second, _, _ = add_revision(empty_workspace(), sample(name="School PV", project_id="PV-002"))
+        merged = merge_workspaces(first, second)
+        self.assertEqual(len(merged["projects"]), 2)
+
     def test_reject_non_json_project_values(self):
         bad = sample()
         bad["widget_state"]["unsupported"] = object()
