@@ -482,6 +482,40 @@ try:
     except ValueError as exc:
         st.error(f"AC cable calculation error: {exc}")
 
+    st.subheader("AC short-circuit withstand and device rating")
+    st.caption("Enter fault current and clearing time from a verified short-circuit study and protective-device time-current curve. The k-factor must match the conductor/insulation and temperature limits.")
+    from ac_short_circuit_calculator import check_ac_short_circuit_protection
+    sc_cols = st.columns(3)
+    with sc_cols[0]:
+        sc_fault_current = st.number_input("Prospective AC fault current (A)", min_value=1.0, value=3000.0, step=100.0)
+        sc_clearing_time = st.number_input("Protective device clearing time (s)", min_value=0.001, value=0.1, step=0.01, format="%.3f")
+        sc_conductor_area = st.number_input("Conductor cross-section (mm²)", min_value=0.5, value=10.0, step=1.0)
+    with sc_cols[1]:
+        sc_k_factor = st.number_input("Adiabatic k-factor (A·√s/mm²)", min_value=1.0, value=115.0, step=1.0)
+        sc_breaking_capacity = st.number_input("Device breaking capacity (kA)", min_value=0.1, value=6.0, step=0.5)
+    with sc_cols[2]:
+        sc_device_voltage = st.number_input("Protective device voltage rating (V)", min_value=1.0, value=400.0, step=10.0)
+        sc_system_voltage = st.number_input("Maximum system voltage (V)", min_value=1.0, value=230.0, step=10.0)
+    ac_short_circuit_result = None
+    try:
+        ac_short_circuit_result = check_ac_short_circuit_protection(
+            sc_fault_current, sc_clearing_time, sc_conductor_area, sc_k_factor,
+            sc_breaking_capacity, sc_device_voltage, sc_system_voltage)
+        sc_metrics = st.columns(3)
+        sc_metrics[0].metric("Conductor withstand limit", f'{ac_short_circuit_result["allowable_fault_current_a"]:,.0f} A')
+        sc_metrics[1].metric("Required fault I²t", f'{ac_short_circuit_result["required_i2t_a2s"]:,.0f} A²s')
+        sc_metrics[2].metric("Conductor I²t limit", f'{ac_short_circuit_result["conductor_i2t_limit_a2s"]:,.0f} A²s')
+        sc_checks = [
+            ("Adiabatic conductor withstand", ac_short_circuit_result["conductor_withstand_pass"]),
+            ("Protective-device breaking capacity", ac_short_circuit_result["device_breaking_capacity_pass"]),
+            ("Protective-device voltage rating", ac_short_circuit_result["device_voltage_rating_pass"]),
+        ]
+        for check_name, passed in sc_checks:
+            (st.success if passed else st.error)(f'{check_name}: {"PASS" if passed else "FAIL"}')
+        st.warning("Preliminary screening only. This uses I²t ≤ k²S² and compares rated breaking capacity with the entered prospective fault current. It does not calculate fault current or clearing time, verify current-limiting let-through energy, peak making capacity, minimum fault current, selectivity, backup protection or code compliance. Obtain k from the exact conductor/insulation standard and use manufacturer curves and a qualified short-circuit study.")
+    except ValueError as exc:
+        st.error(f"AC short-circuit screening error: {exc}")
+
     st.subheader("Daily load profile")
     st.plotly_chart(px.bar(chart_rows, x="Appliance", y="Daily energy (Wh)",
                            title="Estimated daily energy by appliance"),
@@ -499,6 +533,7 @@ try:
         "battery_cable": cable_result if "cable_result" in locals() else None,
         "dc_protection": protection_result if "protection_result" in locals() else None,
         "ac_cable": ac_cable_result,
+        "ac_short_circuit": ac_short_circuit_result,
         "grounding": grounding_result,
         "wenner": wenner_result,
         "inverter_va": result.inverter_va,
