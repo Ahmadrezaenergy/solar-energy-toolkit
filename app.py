@@ -34,7 +34,7 @@ st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm 
 
 st.divider()
 st.subheader("PV string & array calculator")
-st.caption("Enter the inverter/MPPT limits from its official datasheet. Results below use module STC ratings.")
+st.caption("Enter inverter/MPPT limits and expected PV cell temperatures (not ambient-air temperatures).")
 from pv_string_calculator import calculate_pv_strings
 
 string_cols = st.columns(2)
@@ -46,11 +46,16 @@ with string_cols[1]:
     mppt_max = st.number_input("MPPT maximum voltage (V)", min_value=1.0, value=500.0, step=5.0)
     max_pv_voltage = st.number_input("Maximum PV open-circuit input voltage (V)", min_value=1.0, value=600.0, step=10.0)
     max_mppt_current = st.number_input("Maximum MPPT input current (A)", min_value=0.1, value=30.0, step=1.0)
+    cold_cell_temp = st.number_input("Minimum expected PV cell temperature (°C)", min_value=-50.0, max_value=24.0, value=-10.0, step=1.0)
+    hot_cell_temp = st.number_input("Maximum expected PV cell temperature (°C)", min_value=26.0, max_value=100.0, value=70.0, step=1.0)
+    has_vmp_coefficient = st.checkbox("I have the Vmp temperature coefficient from this exact module datasheet")
+    vmp_temp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", value=-0.30, step=0.01, format="%.3f") if has_vmp_coefficient else None
 
 try:
     string_result = calculate_pv_strings(
         module, int(series_count), int(parallel_count),
-        mppt_min, mppt_max, max_pv_voltage, max_mppt_current
+        mppt_min, mppt_max, max_pv_voltage, max_mppt_current,
+        cold_cell_temp, hot_cell_temp, vmp_temp_coeff
     )
     st.markdown("**Calculated array values (STC)**")
     string_metrics = st.columns(4)
@@ -63,10 +68,19 @@ try:
     current_metrics[1].metric("Array Isc (STC)", f'{string_result["array_isc_a"]:,.2f} A')
     checks = [
         ("String Vmp within MPPT window at STC", string_result["mppt_vmp_in_range_stc"]),
-        ("String Voc below controller maximum at STC", string_result["voc_below_controller_limit_stc"]),
-        ("String Voc below module system-voltage rating at STC", string_result["voc_below_module_limit_stc"]),
+        ("Cold-corrected Voc below controller maximum", string_result["voc_below_controller_limit_cold"]),
+        ("Cold-corrected Voc below module system-voltage rating", string_result["voc_below_module_limit_cold"]),
         ("Array Imp below entered MPPT input-current limit", string_result["imp_below_controller_limit"]),
     ]
+    st.metric("Cold-corrected string Voc", "{:,.1f} V".format(string_result["voc_cold_v"]))
+    if string_result["vmp_temp_check_available"]:
+        st.metric("Hot-corrected string Vmp", "{:,.1f} V".format(string_result["vmp_hot_v"]))
+        checks.extend([
+            ("Hot-corrected Vmp above MPPT minimum", string_result["mppt_vmp_hot_above_min"]),
+            ("Cold-corrected Vmp below MPPT maximum", string_result["mppt_vmp_cold_below_max"]),
+        ])
+    else:
+        st.warning("The current manufacturer datasheets do not publish a Vmp temperature coefficient. Hot-weather Vmp cannot be verified until the exact coefficient is entered from the matching datasheet. Do not use an assumed value.")
     for label, passed in checks:
         if passed:
             st.success(f"PASS — {label}")
