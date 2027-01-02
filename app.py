@@ -629,7 +629,7 @@ with st.expander("Import / export project workspace", expanded=True):
         try:
             imported_workspace = validate_workspace(json.loads(uploaded_workspace.getvalue().decode("utf-8")))
             st.session_state["project_workspace"] = merge_workspaces(workspace, imported_workspace)
-                st.session_state.pop("workspace_revision_selector", None)
+        st.session_state.pop("workspace_revision_selector", None)
             st.success("Workspace archive imported and merged.")
             workspace = st.session_state["project_workspace"]
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -652,12 +652,12 @@ current_project_data = {
     "loads": loads,
     "widget_state": {key: st.session_state[key] for key in ["sun_hours","voltage","autonomy","pv_eff","dod","inv_eff","surge","pf","pv_module_selector","series_count","parallel_count","mppt_min","mppt_max","max_pv_voltage","max_mppt_current","cold_ambient_temp","cold_irradiance","hot_ambient_temp","hot_irradiance","has_vmp_coefficient","vmp_temp_coeff","project_name","project_id","client_name","project_revision","project_location","designer_name","design_stage","project_notes","battery_unit_voltage","battery_unit_capacity","battery_chemistry","max_charge_c_rate","max_discharge_c_rate","battery_cable_length_m","cable_voltage_drop_limit","derated_cable_ampacity","cable_design_factor","selected_fuse_rating","system_max_dc_voltage","device_voltage_rating","device_current_rating","prospective_fault_current","device_breaking_capacity","poles_in_series","wenner_spacing","wenner_resistance","wenner_depth","earth_rod_length","earth_rod_diameter","earth_target_resistance","pe_installed","pe_required","bonding_measured","bonding_limit","ac_phase","ac_cable_voltage","ac_current","ac_length","ac_area","ac_temp","ac_pf","ac_reactance","ac_drop_limit","ac_ampacity","sc_fault_current","sc_clearing_time","sc_conductor_area","sc_k_factor","sc_breaking_capacity","sc_device_voltage","sc_system_voltage"] if key in st.session_state},
     "custom_pv_modules": st.session_state.get("custom_pv_modules", {}),
-    "report_summary": {
+    "report_summary": ({
         "daily_wh": report_payload["daily_wh"], "monthly_kwh": report_payload["monthly_kwh"],
         "pv_w": report_payload["pv_w"], "battery_ah": report_payload["battery_ah"],
         "battery_v": report_payload["battery_v"], "inverter_va": report_payload["inverter_va"],
         "controller_a": report_payload["controller_a"],
-    },
+    } if report_payload is not None else {}),
 }
 if st.button("Save current design as a new project revision", type="primary", use_container_width=True, disabled=report_payload is None):
     try:
