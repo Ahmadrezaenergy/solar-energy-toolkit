@@ -301,6 +301,40 @@ try:
             f'Configuration: {battery_bank_result["series_batteries"]} in series × {battery_bank_result["parallel_strings"]} parallel string(s). Capacity margin: {battery_bank_result["capacity_margin_ah"]:,.1f} Ah.'
         )
         st.warning("Preliminary configuration only. Confirm battery chemistry, manufacturer-approved series/parallel limits, BMS compatibility, charge/discharge current, balancing, fuses and cable sizing before installation.")
+        st.subheader("Battery charge / discharge current limits")
+        st.caption("Select chemistry for documentation, then enter maximum C-rates from the exact battery manufacturer datasheet. No generic chemistry limits are assumed.")
+        battery_chemistry = st.selectbox("Battery chemistry", ["Lead-acid", "Lithium-ion (LFP)", "Other / manufacturer-specific"])
+        rate_cols = st.columns(2)
+        with rate_cols[0]:
+            max_charge_c_rate = st.number_input("Maximum charge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f")
+        with rate_cols[1]:
+            max_discharge_c_rate = st.number_input("Maximum continuous discharge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f")
+        battery_current_result = None
+        if max_charge_c_rate > 0 and max_discharge_c_rate > 0:
+            from battery_current_calculator import calculate_battery_current_limits
+            peak_ac_load_w = sum(float(item["Quantity"]) * float(item["Power (W)"]) for item in loads)
+            try:
+                battery_current_result = calculate_battery_current_limits(
+                    float(voltage), battery_bank_result["installed_capacity_ah"],
+                    peak_ac_load_w, float(inv_eff), max_charge_c_rate, max_discharge_c_rate
+                )
+                current_cols = st.columns(3)
+                current_cols[0].metric("Estimated peak AC load", f"{peak_ac_load_w:,.0f} W")
+                current_cols[1].metric("Required battery discharge current", f'{battery_current_result["required_discharge_current_a"]:,.1f} A')
+                current_cols[2].metric("Datasheet discharge current limit", f'{battery_current_result["maximum_discharge_current_a"]:,.1f} A')
+                st.metric("Datasheet maximum charge current", f'{battery_current_result["maximum_charge_current_a"]:,.1f} A')
+                if battery_current_result["discharge_within_limit"]:
+                    st.success("Estimated peak-load discharge current is within the entered continuous discharge C-rate.")
+                else:
+                    st.error("Estimated peak-load discharge current exceeds the entered continuous discharge C-rate. Review battery bank capacity and manufacturer limits.")
+                st.caption(f"Chemistry selected: {battery_chemistry}. Charge/discharge C-rates are user-entered manufacturer limits; confirm whether the datasheet specifies continuous, peak, temperature-dependent or BMS-limited values.")
+            except ValueError as exc:
+                st.error(f"Battery current calculation error: {exc}")
+        else:
+            st.info("Enter both charge and continuous discharge C-rates from the exact battery datasheet to enable current-limit calculations.")
+        st.warning("Current check is a preliminary DC estimate based on the entered peak AC load and inverter efficiency. It does not validate BMS peak limits, temperature derating, charge-source capability, cable ampacity or protection coordination.")
+    except ValueError as exc:
+        st.error(f"Battery bank configuration error: {exc}")
     except ValueError as exc:
         st.error(f"Battery bank configuration error: {exc}")
     st.subheader("Daily load profile")
@@ -315,6 +349,8 @@ try:
         "battery_ah": result.battery_ah,
         "battery_v": voltage,
         "battery_bank": battery_bank_result,
+        "battery_chemistry": battery_chemistry if "battery_chemistry" in locals() else None,
+        "battery_current": battery_current_result if "battery_current_result" in locals() else None,
         "inverter_va": result.inverter_va,
         "controller_a": result.controller_output_a,
         "loads": loads,
