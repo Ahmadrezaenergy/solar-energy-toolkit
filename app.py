@@ -28,13 +28,17 @@ module_cols[1].metric("Voc / Vmp", f"{module['voc_v']} / {module['vmp_v']} V")
 module_cols[2].metric("Isc / Imp", f"{module['isc_a']} / {module['imp_a']} A")
 module_cols[3].metric("Max. series fuse", f"{module['max_series_fuse_a']} A")
 st.caption(f"{module['manufacturer']} · {module['model']} · {module['technology']} · STC ratings")
+thermal_type = module.get("thermal_rating_type", "NMOT")
+thermal_rating = module.get("thermal_rating_c", module.get("nmot_c"))
+thermal_tolerance = module.get("thermal_rating_tolerance_c", 3.0)
+st.caption(f"Thermal rating: {thermal_type} {thermal_rating:.1f} ± {thermal_tolerance:.1f} °C")
 st.markdown(f"[Open manufacturer datasheet]({module['datasheet']})")
 st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm the exact model suffix, datasheet revision and module label before design use.")
 
 
 st.divider()
 st.subheader("PV string & array calculator")
-st.caption("Enter site ambient temperatures and solar irradiance. The app estimates PV cell temperature from the selected module NMOT.")
+st.caption("Enter site ambient temperatures and solar irradiance. The app estimates PV cell temperature using the selected module's NOCT or NMOT rating.")
 from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature_range
 
 string_cols = st.columns(2)
@@ -55,17 +59,17 @@ with string_cols[1]:
 
 try:
     cold_temp_low, cold_temp_high = estimate_cell_temperature_range(
-        cold_ambient_temp, cold_irradiance, module["nmot_c"]
+        cold_ambient_temp, cold_irradiance, thermal_rating, thermal_tolerance
     )
     hot_temp_low, hot_temp_high = estimate_cell_temperature_range(
-        hot_ambient_temp, hot_irradiance, module["nmot_c"]
+        hot_ambient_temp, hot_irradiance, thermal_rating, thermal_tolerance
     )
     # Lowest cold-case temperature maximizes Voc; highest hot-case temperature
     # is the conservative end for the hot Vmp estimate.
     cold_cell_temp = cold_temp_low
     hot_cell_temp = hot_temp_high
     st.info(
-        f"Estimated cell-temperature ranges (NMOT {module['nmot_c']:.1f} ± 3 °C): "
+        f"Estimated cell-temperature ranges ({thermal_type} {thermal_rating:.1f} ± {thermal_tolerance:.1f} °C): "
         f"cold case {cold_temp_low:.1f}–{cold_temp_high:.1f} °C · "
         f"hot case {hot_temp_low:.1f}–{hot_temp_high:.1f} °C. "
         "Calculations use the conservative end of each range."
@@ -104,7 +108,7 @@ try:
             st.success(f"PASS — {label}")
         else:
             st.error(f"CHECK REQUIRED — {label}")
-    st.warning("Cell temperature is estimated with the simplified NMOT method (reference: 800 W/m², 20 °C ambient, 1 m/s wind). Actual module temperature depends on mounting, wind, rear ventilation and site conditions. This is not a safety approval; verify the exact module/inverter datasheets and applicable electrical code.")
+    st.warning("Cell temperature is estimated with a simplified NOCT/NMOT method (reference: 800 W/m², 20 °C ambient, 1 m/s wind). NOCT and NMOT are distinct ratings; this calculation uses the selected module's published rating and tolerance. Actual temperature also depends on mounting, wind and rear ventilation. This is not a safety approval.")
 except ValueError as exc:
     st.error(f"PV string input error: {exc}")
 
