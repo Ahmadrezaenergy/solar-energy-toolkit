@@ -629,7 +629,7 @@ with st.expander("Import / export project workspace", expanded=True):
         try:
             imported_workspace = validate_workspace(json.loads(uploaded_workspace.getvalue().decode("utf-8")))
             st.session_state["project_workspace"] = merge_workspaces(workspace, imported_workspace)
-        st.session_state.pop("workspace_revision_selector", None)
+            st.session_state.pop("workspace_revision_selector", None)
             st.success("Workspace archive imported and merged.")
             workspace = st.session_state["project_workspace"]
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -663,7 +663,7 @@ if st.button("Save current design as a new project revision", type="primary", us
     try:
         updated_workspace, project_key, revision_number = add_revision(workspace, current_project_data)
         st.session_state["project_workspace"] = updated_workspace
-            st.session_state.pop("workspace_revision_selector", None)
+        st.session_state.pop("workspace_revision_selector", None)
         st.success(f"Saved {project_name} — revision {revision_number}. Export the workspace archive to keep it permanently.")
         st.rerun()
     except ValueError as exc:
