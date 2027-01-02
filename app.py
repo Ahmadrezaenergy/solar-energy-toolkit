@@ -1,4 +1,5 @@
 """Solar Energy Toolkit — preliminary PV system estimator UI."""
+import json
 import streamlit as st
 import plotly.express as px
 from solar_calculator import estimate_system
@@ -22,6 +23,30 @@ with st.sidebar:
 st.subheader("PV module catalogue")
 CUSTOM_OPTION = "➕ Add a custom module"
 module_name = st.selectbox("Select a PV module model", [*PV_MODULES.keys(), CUSTOM_OPTION])
+
+with st.expander("Custom module profile — import / export"):
+    st.caption("Export a custom module profile as JSON, or import a previously saved profile. Imported profiles are validated before use.")
+    uploaded_profile = st.file_uploader("Import module profile (.json)", type=["json"], key="custom_module_json_upload")
+    if uploaded_profile is not None:
+        try:
+            imported_module = json.loads(uploaded_profile.getvalue().decode("utf-8"))
+            if not isinstance(imported_module, dict):
+                raise ValueError("The JSON file must contain one module object.")
+            validate_custom_module(imported_module)
+            st.session_state["custom_pv_module"] = imported_module
+            st.success("Module profile imported and validated. Select 'Add a custom module' above to use it.")
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            st.error(f"Could not import module profile: {exc}")
+    if "custom_pv_module" in st.session_state:
+        profile_json = json.dumps(st.session_state["custom_pv_module"], indent=2, ensure_ascii=False)
+        st.download_button(
+            "Export current custom module as JSON",
+            data=profile_json,
+            file_name="solar_pv_module_profile.json",
+            mime="application/json",
+        )
+    else:
+        st.info("Create or import a custom module profile to enable export.")
 
 if module_name == CUSTOM_OPTION:
     st.markdown("**Enter the electrical ratings exactly as printed on the manufacturer datasheet.**")
