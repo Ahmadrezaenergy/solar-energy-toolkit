@@ -1,28 +1,29 @@
 """PV string calculations with first-order module-temperature correction."""
 
-def estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, nmot_c):
-    """Estimate PV cell temperature using the simplified NMOT method.
+def estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, operating_temp_c):
+    """Estimate PV cell temperature from the module's NOCT or NMOT rating.
 
-    Tcell = Tambient + ((NMOT - 20) / 800) * irradiance.
+    Tcell = Tambient + ((operating rating - 20) / 800) * irradiance.
     Reference conditions: 800 W/m², 20 °C ambient, wind speed 1 m/s.
-    This is an engineering estimate, not a site-specific thermal simulation.
+    NOCT and NMOT are distinct ratings; use the exact rating and tolerance
+    published for the selected module. This remains an engineering estimate.
     """
     if not -60 <= ambient_temp_c <= 80:
         raise ValueError("Ambient temperature must be between -60 and 80 °C")
     if not 0 <= irradiance_w_m2 <= 1500:
         raise ValueError("Irradiance must be between 0 and 1500 W/m²")
-    if not 20 <= nmot_c <= 60:
-        raise ValueError("NMOT must be between 20 and 60 °C")
-    return ambient_temp_c + ((nmot_c - 20.0) / 800.0) * irradiance_w_m2
+    if not 20 <= operating_temp_c <= 60:
+        raise ValueError("NOCT/NMOT rating must be between 20 and 60 °C")
+    return ambient_temp_c + ((operating_temp_c - 20.0) / 800.0) * irradiance_w_m2
 
 
 
-def estimate_cell_temperature_range(ambient_temp_c, irradiance_w_m2, nmot_c, nmot_tolerance_c=3.0):
-    """Return the estimated cell-temperature range from NMOT tolerance."""
-    if nmot_tolerance_c < 0 or nmot_tolerance_c > 10:
-        raise ValueError("NMOT tolerance must be between 0 and 10 °C")
-    low = estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, nmot_c - nmot_tolerance_c)
-    high = estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, nmot_c + nmot_tolerance_c)
+def estimate_cell_temperature_range(ambient_temp_c, irradiance_w_m2, operating_temp_c, tolerance_c=3.0):
+    """Return the estimated cell-temperature range from the module rating tolerance."""
+    if tolerance_c < 0 or tolerance_c > 10:
+        raise ValueError("Operating-temperature rating tolerance must be between 0 and 10 °C")
+    low = estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, operating_temp_c - tolerance_c)
+    high = estimate_cell_temperature(ambient_temp_c, irradiance_w_m2, operating_temp_c + tolerance_c)
     return low, high
 
 
