@@ -153,7 +153,28 @@ def build_pdf_report(report_data):
         ("PADDING", (0, 0), (-1, -1), 6),
     ])))
 
-    story += [Paragraph("2. Energy profile", styles["SectionBrand"])]
+    battery_bank = report_data.get("battery_bank")
+    if battery_bank:
+        story += [Paragraph("2. Battery bank configuration", styles["SectionBrand"])]
+        battery_rows = [
+            ["CONFIGURATION ITEM", "ESTIMATED VALUE"],
+            ["Batteries in series", str(battery_bank["series_batteries"])],
+            ["Parallel strings", str(battery_bank["parallel_strings"])],
+            ["Total battery units", str(battery_bank["total_batteries"])],
+            ["Installed capacity", f'{battery_bank["installed_capacity_ah"]:,.1f} Ah'],
+            ["Nominal bank energy", f'{battery_bank["nominal_energy_kwh"]:,.2f} kWh'],
+            ["Usable energy at selected DoD", f'{battery_bank["usable_energy_kwh"]:,.2f} kWh'],
+        ]
+        story.append(Table(battery_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("PADDING", (0, 0), (-1, -1), 6),
+        ])))
+        story.append(Paragraph("This is a preliminary arithmetic arrangement. Verify chemistry-specific limits, BMS compatibility, charge/discharge current, balancing and protection against the exact battery documentation.", styles["SmallBrand"]))
+
+    story += [Paragraph("3. Energy profile", styles["SectionBrand"])]
     load_items = []
     for item in report_data["loads"]:
         label = str(item.get("Appliance", "Load"))
