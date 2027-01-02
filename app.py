@@ -13,6 +13,8 @@ st.set_page_config(page_title="Solar Energy Toolkit", page_icon="☀️", layout
 # Apply a selected workspace revision before Streamlit creates the input widgets.
 if "project_workspace" not in st.session_state:
     st.session_state["project_workspace"] = empty_workspace()
+if st.session_state.pop("reset_workspace_revision_selector", False):
+    st.session_state.pop("workspace_revision_selector", None)
 if "pending_project_restore" in st.session_state:
     _restore = st.session_state.pop("pending_project_restore")
     for _key, _value in _restore.get("widget_state", {}).items():
@@ -301,6 +303,8 @@ loads = st.data_editor(default_loads, num_rows="dynamic", use_container_width=Tr
                            "Power (W)": st.column_config.NumberColumn(min_value=0),
                            "Hours/day": st.column_config.NumberColumn(min_value=0, max_value=24),
                        })
+if hasattr(loads, "to_dict"):
+    loads = loads.to_dict(orient="records")
 report_payload = None
 try:
     appliances = []
@@ -625,6 +629,7 @@ with st.expander("Import / export project workspace", expanded=True):
         try:
             imported_workspace = validate_workspace(json.loads(uploaded_workspace.getvalue().decode("utf-8")))
             st.session_state["project_workspace"] = merge_workspaces(workspace, imported_workspace)
+                st.session_state.pop("workspace_revision_selector", None)
             st.success("Workspace archive imported and merged.")
             workspace = st.session_state["project_workspace"]
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -658,6 +663,7 @@ if st.button("Save current design as a new project revision", type="primary", us
     try:
         updated_workspace, project_key, revision_number = add_revision(workspace, current_project_data)
         st.session_state["project_workspace"] = updated_workspace
+            st.session_state.pop("workspace_revision_selector", None)
         st.success(f"Saved {project_name} — revision {revision_number}. Export the workspace archive to keep it permanently.")
         st.rerun()
     except ValueError as exc:
