@@ -7,6 +7,7 @@ An open-source Python toolkit for **preliminary solar PV system planning**. The 
 - Monthly energy estimate (kWh/month).
 - Preliminary PV array sizing from peak-sun-hours and an overall efficiency assumption.
 - Battery-bank capacity estimate for a selected autonomy period, nominal voltage, usable depth of discharge, and inverter efficiency.
+- Preliminary series/parallel battery-bank configuration from individual battery voltage and Ah ratings, including installed and usable energy.
 - Indicative inverter VA estimate using running load, power factor, and a surge factor.
 - Preliminary MPPT controller output-current estimate.
 - DC cable cross-section estimate from a chosen voltage-drop limit.
