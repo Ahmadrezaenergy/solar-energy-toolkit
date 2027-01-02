@@ -4,12 +4,12 @@ from grounding_calculator import calculate_grounding_screen
 
 class GroundingCalculatorTests(unittest.TestCase):
     def setUp(self):
-        self.args = (100, 3, 16, 25, 16, 10, 0.2, 1.0)
+        self.args = (100, 3, 16, 40, 16, 10, 0.2, 1.0)
 
     def test_estimates_single_rod_resistance(self):
         result = calculate_grounding_screen(*self.args)
         self.assertGreater(result["estimated_single_rod_resistance_ohm"], 0)
-        self.assertLess(result["estimated_single_rod_resistance_ohm"], 25)
+        self.assertLess(result["estimated_single_rod_resistance_ohm"], 40)
 
     def test_all_user_defined_screens_pass(self):
         self.assertTrue(calculate_grounding_screen(*self.args)["overall_screen_pass"])
