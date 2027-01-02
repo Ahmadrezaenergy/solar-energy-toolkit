@@ -61,6 +61,13 @@ class ProjectWorkspaceTests(unittest.TestCase):
         self.assertEqual(len(merged["projects"]["pv-001"]["revisions"]), 2)
 
 
+
+    def test_duplicate_revision_label_gets_unique_fallback(self):
+        workspace, key, _ = add_revision(empty_workspace(), sample(revision="Rev 0"))
+        updated, _, _ = add_revision(workspace, sample(revision="Rev 0"))
+        labels = [item["revision_label"] for item in updated["projects"][key]["revisions"]]
+        self.assertEqual(labels, ["Rev 0", "Rev 2"])
+
     def test_unicode_project_name_generates_stable_key(self):
         workspace, key, _ = add_revision(empty_workspace(), sample(name="پروژه خورشیدی کابل", project_id=""))
         self.assertNotEqual(key, "untitled-project")
