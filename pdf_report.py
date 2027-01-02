@@ -226,6 +226,8 @@ def build_pdf_report(report_data):
             grounding_rows = [
                 ["CHECK", "RESULT / VALUE"],
                 ["Soil resistivity entered", f'{grounding["soil_resistivity_ohm_m"]:.1f} ohm-m'],
+                ["Wenner spacing / measured R", f'{report_data.get("wenner", {}).get("spacing_m", 0):.3f} m / {report_data.get("wenner", {}).get("measured_resistance_ohm", 0):.3f} ohm'],
+                ["Wenner apparent resistivity", f'{report_data.get("wenner", {}).get("apparent_resistivity_ohm_m", grounding["soil_resistivity_ohm_m"]):.1f} ohm-m'],
                 ["Single vertical rod estimate", f'{grounding["estimated_single_rod_resistance_ohm"]:.2f} ohm'],
                 ["Project / code electrode target", f'{grounding["target_resistance_ohm"]:.2f} ohm'],
                 ["Electrode resistance screen", "PASS" if grounding["checks"]["electrode_resistance_pass"] else "FAIL"],
@@ -241,7 +243,7 @@ def build_pdf_report(report_data):
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
                 ("PADDING", (0, 0), (-1, -1), 6),
             ])))
-            story.append(Paragraph("Single-rod estimate assumes uniform soil and does not model electrode arrays, touch/step voltage, fault-loop impedance, lightning protection or code compliance. All PE minimums, electrode targets and bonding limits are user-entered from the applicable standard / project specification.", styles["SmallBrand"]))
+            story.append(Paragraph("Wenner apparent resistivity uses shallow-electrode approximation rho=2*pi*a*R. Single-rod estimate assumes uniform soil and does not model electrode arrays, touch/step voltage, fault-loop impedance, lightning protection or code compliance. All PE minimums, electrode targets and bonding limits are user-entered from the applicable standard / project specification.", styles["SmallBrand"]))
         dc_protection = report_data.get("dc_protection")
         if dc_protection:
             story.append(Spacer(1, 5))
