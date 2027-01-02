@@ -219,6 +219,29 @@ def build_pdf_report(report_data):
             ])))
             story.append(Paragraph("Preliminary screening only. Cable ampacity must be entered after installation and temperature derating. Final fuse selection must verify DC voltage rating, interrupting capacity, time-current characteristics, battery fault current, conductor protection and applicable standards.", styles["SmallBrand"]))
 
+        grounding = report_data.get("grounding")
+        if grounding:
+            story.append(Spacer(1, 5))
+            story.append(Paragraph("Grounding and earthing screening", styles["BodyBrand"]))
+            grounding_rows = [
+                ["CHECK", "RESULT / VALUE"],
+                ["Soil resistivity entered", f'{grounding["soil_resistivity_ohm_m"]:.1f} ohm-m'],
+                ["Single vertical rod estimate", f'{grounding["estimated_single_rod_resistance_ohm"]:.2f} ohm'],
+                ["Project / code electrode target", f'{grounding["target_resistance_ohm"]:.2f} ohm'],
+                ["Electrode resistance screen", "PASS" if grounding["checks"]["electrode_resistance_pass"] else "FAIL"],
+                ["PE installed / required section", f'{grounding["pe_installed_mm2"]:g} / {grounding["pe_required_mm2"]:g} mm2'],
+                ["PE conductor size screen", "PASS" if grounding["checks"]["protective_earth_conductor_pass"] else "FAIL"],
+                ["Bonding measured / limit", f'{grounding["bonding_continuity_ohm"]:.3f} / {grounding["bonding_limit_ohm"]:.3f} ohm'],
+                ["Bonding continuity screen", "PASS" if grounding["checks"]["bonding_continuity_pass"] else "FAIL"],
+            ]
+            story.append(Table(grounding_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ])))
+            story.append(Paragraph("Single-rod estimate assumes uniform soil and does not model electrode arrays, touch/step voltage, fault-loop impedance, lightning protection or code compliance. All PE minimums, electrode targets and bonding limits are user-entered from the applicable standard / project specification.", styles["SmallBrand"]))
         dc_protection = report_data.get("dc_protection")
         if dc_protection:
             story.append(Spacer(1, 5))
