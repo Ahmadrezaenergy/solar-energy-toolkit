@@ -2,7 +2,7 @@
 import streamlit as st
 import plotly.express as px
 from solar_calculator import estimate_system
-from pv_modules import PV_MODULES
+from pv_modules import PV_MODULES, validate_custom_module
 
 st.set_page_config(page_title="Solar Energy Toolkit", page_icon="☀️", layout="wide")
 st.title("☀️ Solar Energy Toolkit")
@@ -20,8 +20,61 @@ with st.sidebar:
     pf = st.slider("Power factor", 0.10, 1.00, 0.80, 0.01)
 
 st.subheader("PV module catalogue")
-module_name = st.selectbox("Select a real PV module model", list(PV_MODULES.keys()))
-module = PV_MODULES[module_name]
+CUSTOM_OPTION = "➕ Add a custom module"
+module_name = st.selectbox("Select a PV module model", [*PV_MODULES.keys(), CUSTOM_OPTION])
+
+if module_name == CUSTOM_OPTION:
+    st.markdown("**Enter the electrical ratings exactly as printed on the manufacturer datasheet.**")
+    with st.form("custom_pv_module_form"):
+        left, right = st.columns(2)
+        with left:
+            custom_manufacturer = st.text_input("Manufacturer", value="Custom")
+            custom_model = st.text_input("Model name / number")
+            custom_technology = st.text_input("Cell technology", value="Not specified")
+            custom_pmax = st.number_input("Rated power Pmax (W)", min_value=1.0, value=500.0)
+            custom_vmp = st.number_input("Vmp (V)", min_value=0.1, value=40.0)
+            custom_imp = st.number_input("Imp (A)", min_value=0.1, value=12.5)
+            custom_voc = st.number_input("Voc (V)", min_value=0.1, value=49.0)
+        with right:
+            custom_isc = st.number_input("Isc (A)", min_value=0.1, value=13.2)
+            custom_fuse = st.number_input("Maximum series fuse (A)", min_value=0.1, value=25.0)
+            custom_system_voltage = st.number_input("Maximum system voltage (V)", min_value=1.0, value=1500.0)
+            custom_thermal_type = st.selectbox("Thermal rating type", ["NOCT", "NMOT"])
+            custom_thermal = st.number_input("NOCT / NMOT (°C)", min_value=20.0, max_value=60.0, value=45.0)
+            custom_tolerance = st.number_input("Thermal rating tolerance (°C)", min_value=0.0, max_value=10.0, value=2.0)
+            custom_voc_coeff = st.number_input("Voc temperature coefficient (%/°C)", min_value=-2.0, max_value=1.0, value=-0.25, step=0.01)
+        custom_vmp_known = st.checkbox("Datasheet publishes Vmp temperature coefficient")
+        custom_vmp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", min_value=-2.0, max_value=1.0, value=-0.30, step=0.01) if custom_vmp_known else None
+        custom_datasheet = st.text_input("Datasheet URL (optional)")
+        submitted = st.form_submit_button("Use this custom module")
+    if submitted:
+        try:
+            custom_module = {
+                "manufacturer": custom_manufacturer.strip() or "Custom",
+                "model": custom_model.strip() or "User-defined module",
+                "technology": custom_technology.strip() or "Not specified",
+                "pmax_w": custom_pmax, "vmp_v": custom_vmp, "imp_a": custom_imp,
+                "voc_v": custom_voc, "isc_a": custom_isc,
+                "max_series_fuse_a": custom_fuse, "max_system_voltage_v": custom_system_voltage,
+                "temp_coeff_voc_pct_c": custom_voc_coeff, "temp_coeff_pmax_pct_c": None,
+                "temp_coeff_isc_pct_c": None, "temp_coeff_vmp_pct_c": custom_vmp_coeff,
+                "thermal_rating_c": custom_thermal, "thermal_rating_type": custom_thermal_type,
+                "thermal_rating_tolerance_c": custom_tolerance,
+                "datasheet": custom_datasheet.strip() or None,
+                "source_note": "User-entered values; verify against the exact manufacturer datasheet.",
+            }
+            validate_custom_module(custom_module)
+            st.session_state["custom_pv_module"] = custom_module
+            st.rerun()
+        except ValueError as exc:
+            st.error(f"Invalid module data: {exc}")
+    if "custom_pv_module" not in st.session_state:
+        st.info("Submit the custom module details to continue to the calculator.")
+        st.stop()
+    module = st.session_state["custom_pv_module"]
+    st.caption("Custom module values are kept in this app session and are not added to the shared catalogue.")
+else:
+    module = PV_MODULES[module_name]
 module_cols = st.columns(4)
 module_cols[0].metric("Rated power", f"{module['pmax_w']} W")
 module_cols[1].metric("Voc / Vmp", f"{module['voc_v']} / {module['vmp_v']} V")
@@ -32,7 +85,10 @@ thermal_type = module.get("thermal_rating_type", "NMOT")
 thermal_rating = module.get("thermal_rating_c", module.get("nmot_c"))
 thermal_tolerance = module.get("thermal_rating_tolerance_c", 3.0)
 st.caption(f"Thermal rating: {thermal_type} {thermal_rating:.1f} ± {thermal_tolerance:.1f} °C")
-st.markdown(f"[Open manufacturer datasheet]({module['datasheet']})")
+if module.get("datasheet"):
+    st.markdown(f"[Open manufacturer datasheet]({module['datasheet']})")
+else:
+    st.caption("No datasheet URL supplied for this custom module.")
 st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm the exact model suffix, datasheet revision and module label before design use.")
 
 
