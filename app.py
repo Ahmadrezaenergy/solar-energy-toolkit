@@ -54,7 +54,23 @@ with string_cols[1]:
     vmp_temp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", value=-0.30, step=0.01, format="%.3f") if has_vmp_coefficient else None
 
 try:
-    cold_cell_temp = estimate_cell_temperature(cold_ambient_temp, cold_irradiance, module["nmot_c"])\n    hot_cell_temp = estimate_cell_temperature(hot_ambient_temp, hot_irradiance, module["nmot_c"])\n    st.info(f"Estimated PV cell temperatures using module NMOT {module['nmot_c']:.1f} °C: cold case {cold_cell_temp:.1f} °C · hot case {hot_cell_temp:.1f} °C")\n    string_result = calculate_pv_strings(
+    cold_temp_low, cold_temp_high = estimate_cell_temperature_range(
+        cold_ambient_temp, cold_irradiance, module["nmot_c"]
+    )
+    hot_temp_low, hot_temp_high = estimate_cell_temperature_range(
+        hot_ambient_temp, hot_irradiance, module["nmot_c"]
+    )
+    # Lowest cold-case temperature maximizes Voc; highest hot-case temperature
+    # is the conservative end for the hot Vmp estimate.
+    cold_cell_temp = cold_temp_low
+    hot_cell_temp = hot_temp_high
+    st.info(
+        f"Estimated cell-temperature ranges (NMOT {module['nmot_c']:.1f} ± 3 °C): "
+        f"cold case {cold_temp_low:.1f}–{cold_temp_high:.1f} °C · "
+        f"hot case {hot_temp_low:.1f}–{hot_temp_high:.1f} °C. "
+        "Calculations use the conservative end of each range."
+    )
+    string_result = calculate_pv_strings(
         module, int(series_count), int(parallel_count),
         mppt_min, mppt_max, max_pv_voltage, max_mppt_current,
         cold_cell_temp, hot_cell_temp, vmp_temp_coeff
