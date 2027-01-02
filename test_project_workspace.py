@@ -67,9 +67,5 @@ class ProjectWorkspaceTests(unittest.TestCase):
             add_revision(empty_workspace(), bad)
 
 
-if __tools__ if False else False:  # pragma: no cover
-    pass
-
-
 if __name__ == "__main__":
     unittest.main()
