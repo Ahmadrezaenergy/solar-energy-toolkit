@@ -369,6 +369,39 @@ try:
                     st.success("Selected fuse passes the simplified rating-versus-design-current and cable-ampacity screen.")
                 else:
                     st.error("Selected fuse fails the simplified coordination screen. It may be too small for the design current or too large for the entered cable ampacity.")
+            st.subheader("DC protective device / isolator rating check")
+            st.caption("Enter maximum operating voltage and protective-device ratings from the exact datasheets. Prospective battery fault current must be calculated or supplied by the battery manufacturer/system designer.")
+            from dc_device_protection import check_dc_protective_device
+            protect_cols = st.columns(2)
+            with protect_cols[0]:
+                system_max_dc_voltage = st.number_input("Maximum DC system voltage (V)", min_value=1.0, value=float(voltage) * 1.2, step=1.0)
+                device_voltage_rating = st.number_input("Device DC voltage rating (V)", min_value=1.0, value=float(voltage) * 1.5, step=1.0)
+                device_current_rating = st.number_input("Fuse / breaker current rating (A)", min_value=1.0, value=50.0, step=5.0)
+            with protect_cols[1]:
+                prospective_fault_current = st.number_input("Prospective battery fault current (A)", min_value=0.0, value=0.0, step=100.0)
+                device_breaking_capacity = st.number_input("Device DC breaking capacity (A)", min_value=0.0, value=0.0, step=500.0)
+                poles_in_series = st.number_input("Poles connected in series (per manufacturer)", min_value=1, max_value=4, value=1, step=1)
+            try:
+                protection_result = check_dc_protective_device(
+                    system_max_dc_voltage, device_voltage_rating,
+                    cable_result["design_current_a"], device_current_rating,
+                    derated_cable_ampacity, prospective_fault_current,
+                    device_breaking_capacity, int(poles_in_series)
+                )
+                protection_checks = [
+                    ("DC voltage rating", protection_result["voltage_rating_pass"]),
+                    ("Current / cable coordination", protection_result["current_coordination_pass"]),
+                    ("Fault interrupting capacity", protection_result["interrupting_capacity_pass"]),
+                ]
+                for check_name, passed in protection_checks:
+                    (st.success if passed else st.error)(f'{check_name}: {"PASS" if passed else "NOT VERIFIED / FAIL"}')
+                if protection_result["overall_screen_pass"]:
+                    st.success("Protective-device ratings pass these preliminary checks. Confirm device type, DC polarity, wiring diagram and applicable standards.")
+                else:
+                    st.warning("Do not treat this protective-device selection as acceptable. Correct the ratings or obtain verified fault-current and manufacturer data.")
+            except ValueError as exc:
+                st.error(f"Protective-device check error: {exc}")
+            
         except ValueError as exc:
             st.error(f"DC cable/fuse calculation error: {exc}")
     except ValueError as exc:
@@ -388,6 +421,7 @@ try:
         "battery_chemistry": battery_chemistry if "battery_chemistry" in locals() else None,
         "battery_current": battery_current_result if "battery_current_result" in locals() else None,
         "battery_cable": cable_result if "cable_result" in locals() else None,
+        "dc_protection": protection_result if "protection_result" in locals() else None,
         "inverter_va": result.inverter_va,
         "controller_a": result.controller_output_a,
         "loads": loads,
