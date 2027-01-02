@@ -195,7 +195,7 @@ def build_pdf_report(report_data):
         styles["SmallBrand"],
     ))
 
-    story += [Paragraph("3. Electrical loads", styles["SectionBrand"])]
+    story += [Paragraph("4. Electrical loads", styles["SectionBrand"])]
     load_rows = [["Appliance", "Quantity", "Unit power (W)", "Hours/day", "Energy (Wh/day)"]]
     for item in report_data["loads"]:
         load_rows.append([
@@ -211,7 +211,7 @@ def build_pdf_report(report_data):
         ("FONTSIZE", (0, 0), (-1, -1), 7.5), ("PADDING", (0, 0), (-1, -1), 5),
     ])))
 
-    story += [Paragraph("4. Selected PV module", styles["SectionBrand"])]
+    story += [Paragraph("5. Selected PV module", styles["SectionBrand"])]
     module_rows = [
         ["Manufacturer / model", f"{module.get('manufacturer', '')} {module.get('model', '')}"],
         ["Rated power", f"{module['pmax_w']} W"],
@@ -229,7 +229,7 @@ def build_pdf_report(report_data):
 
     pv = report_data.get("string_result")
     if pv:
-        story += [Paragraph("5. PV string and array calculation", styles["SectionBrand"])]
+        story += [Paragraph("6. PV string and array calculation", styles["SectionBrand"])]
         pv_rows = [["Parameter", "Calculated value"],
             ["Modules in series × parallel strings", f"{pv['series_modules']} × {pv['parallel_strings']}"],
             ["Total modules / array power", f"{pv['total_modules']} / {pv['array_power_w']:,.1f} W"],
@@ -245,7 +245,7 @@ def build_pdf_report(report_data):
         ])))
 
     story += [
-        Paragraph("6. Design assumptions and limitations", styles["SectionBrand"]),
+        Paragraph("7. Design assumptions and limitations", styles["SectionBrand"]),
         Paragraph(
             f"Peak sun hours: {report_data['sun_hours']} h/day; PV system efficiency: {report_data['pv_eff']}; "
             f"battery autonomy: {report_data['autonomy']} day(s); usable battery DoD: {report_data['dod']}; "
