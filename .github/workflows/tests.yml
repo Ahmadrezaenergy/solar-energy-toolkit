@@ -3,7 +3,7 @@ name: Solar Toolkit Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/graphical-interface]
   pull_request:
     branches: [main]
 
