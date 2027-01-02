@@ -75,7 +75,9 @@ def add_revision(workspace: dict, project_data: dict, saved_at: str | None = Non
     })
     revision_index = max((item["revision_index"] for item in record["revisions"]), default=0) + 1
     timestamp = saved_at or datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    revision_label = str(project.get("project_revision") or f"Rev {revision_index}").strip()
+    requested_label = str(project.get("project_revision") or f"Rev {revision_index}").strip()
+    existing_labels = {item["revision_label"] for item in record["revisions"]}
+    revision_label = requested_label if requested_label and requested_label not in existing_labels else f"Rev {revision_index}"
     try:
         json.dumps(project_data, ensure_ascii=False)
     except (TypeError, ValueError) as exc:
