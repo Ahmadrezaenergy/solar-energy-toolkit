@@ -1,5 +1,6 @@
 """Solar Energy Toolkit — preliminary PV system estimator UI."""
 import json
+from project_workspace import empty_workspace, add_revision, validate_workspace, merge_workspaces, list_revisions, WORKSPACE_FORMAT, WORKSPACE_VERSION
 from pdf_report import build_pdf_report
 
 import streamlit as st
@@ -8,6 +9,21 @@ from solar_calculator import estimate_system
 from pv_modules import PV_MODULES, validate_custom_module
 
 st.set_page_config(page_title="Solar Energy Toolkit", page_icon="☀️", layout="wide")
+
+# Apply a selected workspace revision before Streamlit creates the input widgets.
+if "project_workspace" not in st.session_state:
+    st.session_state["project_workspace"] = empty_workspace()
+if "pending_project_restore" in st.session_state:
+    _restore = st.session_state.pop("pending_project_restore")
+    for _key, _value in _restore.get("widget_state", {}).items():
+        if _key in ["sun_hours","voltage","autonomy","pv_eff","dod","inv_eff","surge","pf","pv_module_selector","series_count","parallel_count","mppt_min","mppt_max","max_pv_voltage","max_mppt_current","cold_ambient_temp","cold_irradiance","hot_ambient_temp","hot_irradiance","has_vmp_coefficient","vmp_temp_coeff","project_name","project_id","client_name","project_revision","project_location","designer_name","design_stage","project_notes","battery_unit_voltage","battery_unit_capacity","battery_chemistry","max_charge_c_rate","max_discharge_c_rate","battery_cable_length_m","cable_voltage_drop_limit","derated_cable_ampacity","cable_design_factor","selected_fuse_rating","system_max_dc_voltage","device_voltage_rating","device_current_rating","prospective_fault_current","device_breaking_capacity","poles_in_series","wenner_spacing","wenner_resistance","wenner_depth","earth_rod_length","earth_rod_diameter","earth_target_resistance","pe_installed","pe_required","bonding_measured","bonding_limit","ac_phase","ac_cable_voltage","ac_current","ac_length","ac_area","ac_temp","ac_pf","ac_reactance","ac_drop_limit","ac_ampacity","sc_fault_current","sc_clearing_time","sc_conductor_area","sc_k_factor","sc_breaking_capacity","sc_device_voltage","sc_system_voltage"]:
+            st.session_state[_key] = _value
+    if isinstance(_restore.get("loads"), list):
+        st.session_state["project_loads_override"] = _restore["loads"]
+    st.session_state.pop("loads_editor", None)
+    if isinstance(_restore.get("custom_pv_modules"), dict):
+        st.session_state["custom_pv_modules"] = _restore["custom_pv_modules"]
+
 st.title("☀️ Solar Energy Toolkit")
 st.caption("Preliminary engineering estimates for off-grid and hybrid PV systems")
 
@@ -32,7 +48,7 @@ with st.expander("📘 User guide — project workflow, reports and common quest
     - *Are custom module profiles permanent?* They remain in the current app session. Export the JSON library to keep a backup.
     - *Does the PDF certify the design?* No. It records preliminary estimates and entered assumptions; a qualified engineer must verify the real installation.
     - *Why is a result marked for checking?* Review the entered data, manufacturer datasheet, site conditions and applicable local requirements.
-    - *Can I use the same project later?* Keep the downloaded PDF and the input records. Full project-file save/restore is a planned workspace feature.
+    - *Can I use the same project later?* Use Project Workspace to save and restore complete project input snapshots as JSON.
 
     **Before sharing a report:** confirm the project name, client, site, designer, revision, design stage and notes. Never include unverified equipment ratings as confirmed data.
     """)
@@ -40,14 +56,14 @@ with st.expander("📘 User guide — project workflow, reports and common quest
 
 with st.sidebar:
     st.header("System parameters")
-    sun_hours = st.number_input("Peak sun hours (h/day)", min_value=0.1, value=5.0, step=0.1)
-    voltage = st.selectbox("Battery voltage (V)", [12, 24, 48], index=1)
-    autonomy = st.number_input("Battery autonomy (days)", min_value=0.1, value=1.0, step=0.5)
-    pv_eff = st.slider("PV system efficiency", 0.10, 1.00, 0.75, 0.01)
-    dod = st.slider("Usable battery DoD", 0.10, 1.00, 0.80, 0.01)
-    inv_eff = st.slider("Inverter efficiency", 0.10, 1.00, 0.90, 0.01)
-    surge = st.number_input("Inverter surge factor", min_value=1.0, value=1.25, step=0.05)
-    pf = st.slider("Power factor", 0.10, 1.00, 0.80, 0.01)
+    sun_hours = st.number_input("Peak sun hours (h/day)", min_value=0.1, value=5.0, step=0.1, key="sun_hours")
+    voltage = st.selectbox("Battery voltage (V)", [12, 24, 48], index=1, key="voltage")
+    autonomy = st.number_input("Battery autonomy (days)", min_value=0.1, value=1.0, step=0.5, key="autonomy")
+    pv_eff = st.slider("PV system efficiency", 0.10, 1.00, 0.75, 0.01, key="pv_eff")
+    dod = st.slider("Usable battery DoD", 0.10, 1.00, 0.80, 0.01, key="dod")
+    inv_eff = st.slider("Inverter efficiency", 0.10, 1.00, 0.90, 0.01, key="inv_eff")
+    surge = st.number_input("Inverter surge factor", min_value=1.0, value=1.25, step=0.05, key="surge")
+    pf = st.slider("Power factor", 0.10, 1.00, 0.80, 0.01, key="pf")
 
 st.subheader("PV module catalogue")
 CUSTOM_OPTION = "➕ Add a custom module"
@@ -191,19 +207,19 @@ from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature
 
 string_cols = st.columns(2)
 with string_cols[0]:
-    series_count = st.number_input("Modules in series per string", min_value=1, value=8, step=1)
-    parallel_count = st.number_input("Parallel strings", min_value=1, value=2, step=1)
+    series_count = st.number_input("Modules in series per string", min_value=1, value=8, step=1, key="series_count")
+    parallel_count = st.number_input("Parallel strings", min_value=1, value=2, step=1, key="parallel_count")
 with string_cols[1]:
-    mppt_min = st.number_input("MPPT minimum voltage (V)", min_value=1.0, value=150.0, step=5.0)
-    mppt_max = st.number_input("MPPT maximum voltage (V)", min_value=1.0, value=500.0, step=5.0)
-    max_pv_voltage = st.number_input("Maximum PV open-circuit input voltage (V)", min_value=1.0, value=600.0, step=10.0)
-    max_mppt_current = st.number_input("Maximum MPPT input current (A)", min_value=0.1, value=30.0, step=1.0)
-    cold_ambient_temp = st.number_input("Minimum design ambient temperature (°C)", min_value=-60.0, max_value=80.0, value=-10.0, step=1.0)
-    cold_irradiance = st.number_input("Irradiance for cold-voltage case (W/m²)", min_value=0.0, max_value=1500.0, value=0.0, step=50.0)
-    hot_ambient_temp = st.number_input("Maximum design ambient temperature (°C)", min_value=-60.0, max_value=80.0, value=40.0, step=1.0)
-    hot_irradiance = st.number_input("Irradiance for hot-voltage case (W/m²)", min_value=0.0, max_value=1500.0, value=1000.0, step=50.0)
-    has_vmp_coefficient = st.checkbox("I have the Vmp temperature coefficient from this exact module datasheet")
-    vmp_temp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", value=-0.30, step=0.01, format="%.3f") if has_vmp_coefficient else None
+    mppt_min = st.number_input("MPPT minimum voltage (V)", min_value=1.0, value=150.0, step=5.0, key="mppt_min")
+    mppt_max = st.number_input("MPPT maximum voltage (V)", min_value=1.0, value=500.0, step=5.0, key="mppt_max")
+    max_pv_voltage = st.number_input("Maximum PV open-circuit input voltage (V)", min_value=1.0, value=600.0, step=10.0, key="max_pv_voltage")
+    max_mppt_current = st.number_input("Maximum MPPT input current (A)", min_value=0.1, value=30.0, step=1.0, key="max_mppt_current")
+    cold_ambient_temp = st.number_input("Minimum design ambient temperature (°C)", min_value=-60.0, max_value=80.0, value=-10.0, step=1.0, key="cold_ambient_temp")
+    cold_irradiance = st.number_input("Irradiance for cold-voltage case (W/m²)", min_value=0.0, max_value=1500.0, value=0.0, step=50.0, key="cold_irradiance")
+    hot_ambient_temp = st.number_input("Maximum design ambient temperature (°C)", min_value=-60.0, max_value=80.0, value=40.0, step=1.0, key="hot_ambient_temp")
+    hot_irradiance = st.number_input("Irradiance for hot-voltage case (W/m²)", min_value=0.0, max_value=1500.0, value=1000.0, step=50.0, key="hot_irradiance")
+    has_vmp_coefficient = st.checkbox("I have the Vmp temperature coefficient from this exact module datasheet", key="has_vmp_coefficient")
+    vmp_temp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", value=-0.30, step=0.01, format="%.3f", key="vmp_temp_coeff") if has_vmp_coefficient else None
 
 string_result = None  # Used by the PDF report
 try:
@@ -265,21 +281,20 @@ st.subheader("Daily electrical loads")
 st.subheader("Project details for PDF report")
 project_cols = st.columns(2)
 with project_cols[0]:
-    project_name = st.text_input("Project name", value="Solar PV System Design")
-    project_id = st.text_input("Project ID / code", value="")
-    client_name = st.text_input("Prepared for / client", value="")
-    project_revision = st.text_input("Document revision", value="Rev 0")
+    project_name = st.text_input("Project name", value="Solar PV System Design", key="project_name")
+    project_id = st.text_input("Project ID / code", value="", key="project_id")
+    client_name = st.text_input("Prepared for / client", value="", key="client_name")
+    project_revision = st.text_input("Document revision", value="Rev 0", key="project_revision")
 with project_cols[1]:
-    project_location = st.text_input("Project location", value="")
-    designer_name = st.text_input("Prepared by", value="")
-    design_stage = st.selectbox("Project stage", ["Concept", "Preliminary design", "Detailed design review", "As-built documentation"])
-project_notes = st.text_area("Project scope, assumptions and notes", placeholder="Describe the project scope, site conditions, open items or documents still to be verified.", height=100)
-default_loads = [
+    project_location = st.text_input("Project location", value="", key="project_location")
+    designer_name = st.text_input("Prepared by", value="", key="designer_name")
+    design_stage = st.selectbox("Project stage", ["Concept", "Preliminary design", "Detailed design review", "As-built documentation"], key="design_stage")
+project_notes = st.text_area("Project scope, assumptions and notes", placeholder="Describe the project scope, site conditions, open items or documents still to be verified.", height=100, key="project_notes")
+default_loads = st.session_state.get("project_loads_override", [
     {"Appliance": "LED lights", "Quantity": 5, "Power (W)": 10, "Hours/day": 5.0},
     {"Appliance": "Laptop", "Quantity": 1, "Power (W)": 65, "Hours/day": 4.0},
     {"Appliance": "Fan", "Quantity": 1, "Power (W)": 50, "Hours/day": 6.0},
-]
-loads = st.data_editor(default_loads, num_rows="dynamic", use_container_width=True,
+])\nloads = st.data_editor(default_loads, num_rows="dynamic", use_container_width=True, key="loads_editor",
                        column_config={
                            "Quantity": st.column_config.NumberColumn(min_value=0, step=1),
                            "Power (W)": st.column_config.NumberColumn(min_value=0),
@@ -311,9 +326,9 @@ try:
     from battery_bank_calculator import calculate_battery_bank
     battery_cols = st.columns(2)
     with battery_cols[0]:
-        battery_unit_voltage = st.selectbox("Individual battery voltage (V)", [2, 6, 12, 24, 48], index=2)
+        battery_unit_voltage = st.selectbox("Individual battery voltage (V)", [2, 6, 12, 24, 48], index=2, key="battery_unit_voltage")
     with battery_cols[1]:
-        battery_unit_capacity = st.number_input("Individual battery capacity (Ah)", min_value=1.0, value=100.0, step=5.0)
+        battery_unit_capacity = st.number_input("Individual battery capacity (Ah)", min_value=1.0, value=100.0, step=5.0, key="battery_unit_capacity")
     battery_bank_result = None
     try:
         battery_bank_result = calculate_battery_bank(
@@ -334,12 +349,12 @@ try:
         st.warning("Preliminary configuration only. Confirm battery chemistry, manufacturer-approved series/parallel limits, BMS compatibility, charge/discharge current, balancing, fuses and cable sizing before installation.")
         st.subheader("Battery charge / discharge current limits")
         st.caption("Select chemistry for documentation, then enter maximum C-rates from the exact battery manufacturer datasheet. No generic chemistry limits are assumed.")
-        battery_chemistry = st.selectbox("Battery chemistry", ["Lead-acid", "Lithium-ion (LFP)", "Other / manufacturer-specific"])
+        battery_chemistry = st.selectbox("Battery chemistry", ["Lead-acid", "Lithium-ion (LFP)", "Other / manufacturer-specific"], key="battery_chemistry")
         rate_cols = st.columns(2)
         with rate_cols[0]:
-            max_charge_c_rate = st.number_input("Maximum charge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f")
+            max_charge_c_rate = st.number_input("Maximum charge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f", key="max_charge_c_rate")
         with rate_cols[1]:
-            max_discharge_c_rate = st.number_input("Maximum continuous discharge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f")
+            max_discharge_c_rate = st.number_input("Maximum continuous discharge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f", key="max_discharge_c_rate")
         battery_current_result = None
         peak_ac_load_w = sum(float(item["Quantity"]) * float(item["Power (W)"]) for item in loads)
         if max_charge_c_rate > 0 and max_discharge_c_rate > 0:
@@ -370,13 +385,13 @@ try:
         st.caption(f"Estimated continuous DC load current used for this preliminary check: {cable_current_a:,.1f} A. Enter one-way cable length and ampacity already derated for installation conditions.")
         cable_cols = st.columns(2)
         with cable_cols[0]:
-            battery_cable_length_m = st.number_input("One-way battery cable length (m)", min_value=0.1, value=1.0, step=0.1)
-            cable_voltage_drop_limit = st.number_input("Maximum voltage drop (%)", min_value=0.1, max_value=10.0, value=2.0, step=0.5)
+            battery_cable_length_m = st.number_input("One-way battery cable length (m)", min_value=0.1, value=1.0, step=0.1, key="battery_cable_length_m")
+            cable_voltage_drop_limit = st.number_input("Maximum voltage drop (%)", min_value=0.1, max_value=10.0, value=2.0, step=0.5, key="cable_voltage_drop_limit")
         with cable_cols[1]:
-            derated_cable_ampacity = st.number_input("Cable ampacity after derating (A)", min_value=1.0, value=100.0, step=5.0)
-            cable_design_factor = st.number_input("Design current factor", min_value=1.0, value=1.25, step=0.05)
+            derated_cable_ampacity = st.number_input("Cable ampacity after derating (A)", min_value=1.0, value=100.0, step=5.0, key="derated_cable_ampacity")
+            cable_design_factor = st.number_input("Design current factor", min_value=1.0, value=1.25, step=0.05, key="cable_design_factor")
         fuse_options = [0] + list(STANDARD_FUSE_RATINGS_A)
-        selected_fuse_rating = st.selectbox("Fuse rating to check (A); 0 = not selected", fuse_options, index=0)
+        selected_fuse_rating = st.selectbox("Fuse rating to check (A); 0 = not selected", fuse_options, index=0, key="selected_fuse_rating")
         try:
             cable_result = calculate_dc_cable_and_fuse(
                 cable_current_a, battery_cable_length_m, float(voltage),
@@ -405,13 +420,13 @@ try:
             from dc_device_protection import check_dc_protective_device
             protect_cols = st.columns(2)
             with protect_cols[0]:
-                system_max_dc_voltage = st.number_input("Maximum DC system voltage (V)", min_value=1.0, value=float(voltage) * 1.2, step=1.0)
-                device_voltage_rating = st.number_input("Device DC voltage rating (V)", min_value=1.0, value=float(voltage) * 1.5, step=1.0)
-                device_current_rating = st.number_input("Fuse / breaker current rating (A)", min_value=1.0, value=50.0, step=5.0)
+                system_max_dc_voltage = st.number_input("Maximum DC system voltage (V)", min_value=1.0, value=float(voltage) * 1.2, step=1.0, key="system_max_dc_voltage")
+                device_voltage_rating = st.number_input("Device DC voltage rating (V)", min_value=1.0, value=float(voltage) * 1.5, step=1.0, key="device_voltage_rating")
+                device_current_rating = st.number_input("Fuse / breaker current rating (A)", min_value=1.0, value=50.0, step=5.0, key="device_current_rating")
             with protect_cols[1]:
-                prospective_fault_current = st.number_input("Prospective battery fault current (A)", min_value=0.0, value=0.0, step=100.0)
-                device_breaking_capacity = st.number_input("Device DC breaking capacity (A)", min_value=0.0, value=0.0, step=500.0)
-                poles_in_series = st.number_input("Poles connected in series (per manufacturer)", min_value=1, max_value=4, value=1, step=1)
+                prospective_fault_current = st.number_input("Prospective battery fault current (A)", min_value=0.0, value=0.0, step=100.0, key="prospective_fault_current")
+                device_breaking_capacity = st.number_input("Device DC breaking capacity (A)", min_value=0.0, value=0.0, step=500.0, key="device_breaking_capacity")
+                poles_in_series = st.number_input("Poles connected in series (per manufacturer)", min_value=1, max_value=4, value=1, step=1, key="poles_in_series")
             try:
                 protection_result = check_dc_protective_device(
                     system_max_dc_voltage, device_voltage_rating,
@@ -443,11 +458,11 @@ try:
     from grounding_calculator import calculate_grounding_screen
     wenner_cols = st.columns(3)
     with wenner_cols[0]:
-        wenner_spacing = st.number_input("Wenner probe spacing a (m)", min_value=0.05, value=1.0, step=0.05)
+        wenner_spacing = st.number_input("Wenner probe spacing a (m)", min_value=0.05, value=1.0, step=0.05, key="wenner_spacing")
     with wenner_cols[1]:
-        wenner_resistance = st.number_input("Measured resistance R (Ω)", min_value=0.001, value=15.9, step=0.1)
+        wenner_resistance = st.number_input("Measured resistance R (Ω)", min_value=0.001, value=15.9, step=0.1, key="wenner_resistance")
     with wenner_cols[2]:
-        wenner_depth = st.number_input("Probe insertion depth (m)", min_value=0.001, value=0.05, step=0.01, format="%.3f")
+        wenner_depth = st.number_input("Probe insertion depth (m)", min_value=0.001, value=0.05, step=0.01, format="%.3f", key="wenner_depth")
     wenner_result = calculate_wenner_resistivity(wenner_spacing, wenner_resistance, wenner_depth)
     soil_resistivity = wenner_result["apparent_resistivity_ohm_m"]
     st.metric("Calculated apparent soil resistivity", f"{soil_resistivity:.1f} Ω·m")
@@ -456,14 +471,14 @@ try:
     st.caption("Wenner relation used: rho = 2*pi*a*R. This is apparent resistivity for the tested spacing/depth, not a full soil-layer model. Repeat at multiple spacings and directions for site characterization.")
     ground_cols = st.columns(2)
     with ground_cols[0]:
-        earth_rod_length = st.number_input("Vertical earth rod length (m)", min_value=0.2, value=3.0, step=0.1)
-        earth_rod_diameter = st.number_input("Earth rod diameter (mm)", min_value=4.0, value=16.0, step=1.0)
-        earth_target_resistance = st.number_input("Project / code electrode resistance target (Ω)", min_value=0.1, value=25.0, step=1.0)
+        earth_rod_length = st.number_input("Vertical earth rod length (m)", min_value=0.2, value=3.0, step=0.1, key="earth_rod_length")
+        earth_rod_diameter = st.number_input("Earth rod diameter (mm)", min_value=4.0, value=16.0, step=1.0, key="earth_rod_diameter")
+        earth_target_resistance = st.number_input("Project / code electrode resistance target (Ω)", min_value=0.1, value=25.0, step=1.0, key="earth_target_resistance")
     with ground_cols[1]:
-        pe_installed = st.number_input("Installed PE conductor cross-section (mm²)", min_value=0.5, value=16.0, step=1.0)
-        pe_required = st.number_input("Required PE cross-section from applicable standard (mm²)", min_value=0.5, value=10.0, step=1.0)
-        bonding_measured = st.number_input("Measured bonding continuity resistance (Ω)", min_value=0.0, value=0.2, step=0.05, format="%.3f")
-        bonding_limit = st.number_input("Project / test-standard continuity limit (Ω)", min_value=0.001, value=1.0, step=0.1, format="%.3f")
+        pe_installed = st.number_input("Installed PE conductor cross-section (mm²)", min_value=0.5, value=16.0, step=1.0, key="pe_installed")
+        pe_required = st.number_input("Required PE cross-section from applicable standard (mm²)", min_value=0.5, value=10.0, step=1.0, key="pe_required")
+        bonding_measured = st.number_input("Measured bonding continuity resistance (Ω)", min_value=0.0, value=0.2, step=0.05, format="%.3f", key="bonding_measured")
+        bonding_limit = st.number_input("Project / test-standard continuity limit (Ω)", min_value=0.001, value=1.0, step=0.1, format="%.3f", key="bonding_limit")
     grounding_result = None
     try:
         grounding_result = calculate_grounding_screen(soil_resistivity, earth_rod_length, earth_rod_diameter, earth_target_resistance, pe_installed, pe_required, bonding_measured, bonding_limit)
@@ -484,18 +499,18 @@ try:
     from ac_cable_calculator import calculate_ac_cable_voltage_drop
     ac_cols = st.columns(3)
     with ac_cols[0]:
-        ac_phase = st.selectbox("AC circuit", ["single-phase", "three-phase"])
+        ac_phase = st.selectbox("AC circuit", ["single-phase", "three-phase"], key="ac_phase")
         ac_voltage = st.number_input("AC nominal voltage (V)", min_value=1.0, value=230.0 if ac_phase == "single-phase" else 400.0, step=1.0, key="ac_cable_voltage")
-        ac_current = st.number_input("AC design current (A)", min_value=0.1, value=20.0, step=1.0)
+        ac_current = st.number_input("AC design current (A)", min_value=0.1, value=20.0, step=1.0, key="ac_current")
     with ac_cols[1]:
-        ac_length = st.number_input("AC cable one-way length (m)", min_value=0.1, value=20.0, step=1.0)
-        ac_area = st.selectbox("Conductor cross-section (mm²)", [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240], index=3)
-        ac_temp = st.number_input("Conductor operating temperature (°C)", min_value=-50.0, max_value=250.0, value=70.0, step=5.0)
+        ac_length = st.number_input("AC cable one-way length (m)", min_value=0.1, value=20.0, step=1.0, key="ac_length")
+        ac_area = st.selectbox("Conductor cross-section (mm²)", [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240], index=3, key="ac_area")
+        ac_temp = st.number_input("Conductor operating temperature (°C)", min_value=-50.0, max_value=250.0, value=70.0, step=5.0, key="ac_temp")
     with ac_cols[2]:
-        ac_pf = st.slider("AC power factor", 0.01, 1.0, 0.90, 0.01)
-        ac_reactance = st.number_input("Cable reactance (Ω/km per conductor; 0 if unknown)", min_value=0.0, value=0.0, step=0.01, format="%.3f")
-        ac_drop_limit = st.number_input("Maximum voltage drop (%)", min_value=0.1, max_value=20.0, value=3.0, step=0.5)
-        ac_ampacity = st.number_input("Derated cable ampacity (A)", min_value=0.1, value=25.0, step=1.0)
+        ac_pf = st.slider("AC power factor", 0.01, 1.0, 0.90, 0.01, key="ac_pf")
+        ac_reactance = st.number_input("Cable reactance (Ω/km per conductor; 0 if unknown)", min_value=0.0, value=0.0, step=0.01, format="%.3f", key="ac_reactance")
+        ac_drop_limit = st.number_input("Maximum voltage drop (%)", min_value=0.1, max_value=20.0, value=3.0, step=0.5, key="ac_drop_limit")
+        ac_ampacity = st.number_input("Derated cable ampacity (A)", min_value=0.1, value=25.0, step=1.0, key="ac_ampacity")
     ac_cable_result = None
     try:
         ac_cable_result = calculate_ac_cable_voltage_drop(
@@ -518,15 +533,15 @@ try:
     from ac_short_circuit_calculator import check_ac_short_circuit_protection
     sc_cols = st.columns(3)
     with sc_cols[0]:
-        sc_fault_current = st.number_input("Prospective AC fault current (A)", min_value=1.0, value=3000.0, step=100.0)
-        sc_clearing_time = st.number_input("Protective device clearing time (s)", min_value=0.001, value=0.1, step=0.01, format="%.3f")
-        sc_conductor_area = st.number_input("Conductor cross-section (mm²)", min_value=0.5, value=10.0, step=1.0)
+        sc_fault_current = st.number_input("Prospective AC fault current (A)", min_value=1.0, value=3000.0, step=100.0, key="sc_fault_current")
+        sc_clearing_time = st.number_input("Protective device clearing time (s)", min_value=0.001, value=0.1, step=0.01, format="%.3f", key="sc_clearing_time")
+        sc_conductor_area = st.number_input("Conductor cross-section (mm²)", min_value=0.5, value=10.0, step=1.0, key="sc_conductor_area")
     with sc_cols[1]:
-        sc_k_factor = st.number_input("Adiabatic k-factor (A·√s/mm²)", min_value=1.0, value=115.0, step=1.0)
-        sc_breaking_capacity = st.number_input("Device breaking capacity (kA)", min_value=0.1, value=6.0, step=0.5)
+        sc_k_factor = st.number_input("Adiabatic k-factor (A·√s/mm²)", min_value=1.0, value=115.0, step=1.0, key="sc_k_factor")
+        sc_breaking_capacity = st.number_input("Device breaking capacity (kA)", min_value=0.1, value=6.0, step=0.5, key="sc_breaking_capacity")
     with sc_cols[2]:
-        sc_device_voltage = st.number_input("Protective device voltage rating (V)", min_value=1.0, value=400.0, step=10.0)
-        sc_system_voltage = st.number_input("Maximum system voltage (V)", min_value=1.0, value=230.0, step=10.0)
+        sc_device_voltage = st.number_input("Protective device voltage rating (V)", min_value=1.0, value=400.0, step=10.0, key="sc_device_voltage")
+        sc_system_voltage = st.number_input("Maximum system voltage (V)", min_value=1.0, value=230.0, step=10.0, key="sc_system_voltage")
     ac_short_circuit_result = None
     try:
         ac_short_circuit_result = check_ac_short_circuit_protection(
@@ -596,6 +611,75 @@ try:
     )
 except (ValueError, TypeError, KeyError) as exc:
     st.error(f"Please check the load entries and system parameters: {exc}")
+
+
+    st.divider()
+    st.subheader("Project Workspace")
+    st.caption("Save complete design inputs as versioned JSON project files. Projects in the list below remain in this browser session; export the workspace archive for durable backup or transfer.")
+    workspace = st.session_state["project_workspace"]
+    with st.expander("Import / export project workspace", expanded=True):
+        uploaded_workspace = st.file_uploader("Import workspace archive (.json)", type=["json"], key="project_workspace_upload")
+        if uploaded_workspace is not None:
+            try:
+                imported_workspace = validate_workspace(json.loads(uploaded_workspace.getvalue().decode("utf-8")))
+                st.session_state["project_workspace"] = merge_workspaces(workspace, imported_workspace)
+                st.success("Workspace archive imported and merged.")
+                workspace = st.session_state["project_workspace"]
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                st.error(f"Could not import workspace: {exc}")
+        st.download_button(
+            "Export workspace archive (all projects and revisions)",
+            data=json.dumps(workspace, indent=2, ensure_ascii=False),
+            file_name="solar_energy_project_workspace.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+    current_project_data = {
+        "project": {
+            "project_name": project_name, "project_id": project_id,
+            "client_name": client_name, "project_revision": project_revision,
+            "project_location": project_location, "designer_name": designer_name,
+            "design_stage": design_stage, "project_notes": project_notes,
+        },
+        "loads": loads,
+        "widget_state": {key: st.session_state[key] for key in ["sun_hours","voltage","autonomy","pv_eff","dod","inv_eff","surge","pf","pv_module_selector","series_count","parallel_count","mppt_min","mppt_max","max_pv_voltage","max_mppt_current","cold_ambient_temp","cold_irradiance","hot_ambient_temp","hot_irradiance","has_vmp_coefficient","vmp_temp_coeff","project_name","project_id","client_name","project_revision","project_location","designer_name","design_stage","project_notes","battery_unit_voltage","battery_unit_capacity","battery_chemistry","max_charge_c_rate","max_discharge_c_rate","battery_cable_length_m","cable_voltage_drop_limit","derated_cable_ampacity","cable_design_factor","selected_fuse_rating","system_max_dc_voltage","device_voltage_rating","device_current_rating","prospective_fault_current","device_breaking_capacity","poles_in_series","wenner_spacing","wenner_resistance","wenner_depth","earth_rod_length","earth_rod_diameter","earth_target_resistance","pe_installed","pe_required","bonding_measured","bonding_limit","ac_phase","ac_cable_voltage","ac_current","ac_length","ac_area","ac_temp","ac_pf","ac_reactance","ac_drop_limit","ac_ampacity","sc_fault_current","sc_clearing_time","sc_conductor_area","sc_k_factor","sc_breaking_capacity","sc_device_voltage","sc_system_voltage"] if key in st.session_state},
+        "custom_pv_modules": st.session_state.get("custom_pv_modules", {}),
+        "report_summary": {
+            "daily_wh": report_payload["daily_wh"], "monthly_kwh": report_payload["monthly_kwh"],
+            "pv_w": report_payload["pv_w"], "battery_ah": report_payload["battery_ah"],
+            "battery_v": report_payload["battery_v"], "inverter_va": report_payload["inverter_va"],
+            "controller_a": report_payload["controller_a"],
+        },
+    }
+    if st.button("Save current design as a new project revision", type="primary", use_container_width=True):
+        try:
+            updated_workspace, project_key, revision_number = add_revision(workspace, current_project_data)
+            st.session_state["project_workspace"] = updated_workspace
+            st.success(f"Saved {project_name} — revision {revision_number}. Export the workspace archive to keep it permanently.")
+            st.rerun()
+        except ValueError as exc:
+            st.error(f"Could not save project: {exc}")
+
+    workspace = st.session_state["project_workspace"]
+    revision_options = list_revisions(workspace)
+    if revision_options:
+        option_labels = {
+            f"{item['project_key']}::{item['revision_index']}":
+            f"{item['project_name']} · {item['revision_label']} · {item['saved_at']}"
+            for item in revision_options
+        }
+        selected_revision = st.selectbox(
+            "Saved project revision", list(option_labels.keys()),
+            format_func=lambda value: option_labels[value], key="workspace_revision_selector"
+        )
+        selected_info = next(item for item in revision_options if f"{item['project_key']}::{item['revision_index']}" == selected_revision)
+        st.caption(f"Project ID: {selected_info['project_id'] or 'Not specified'} · {len(workspace['projects'][selected_info['project_key']]['revisions'])} saved revision(s) in this project.")
+        if st.button("Open selected revision and restore its inputs", use_container_width=True):
+            st.session_state["pending_project_restore"] = selected_info["data"]
+            st.rerun()
+    else:
+        st.info("No saved projects yet. Save the current design to create the first project record.")
 
 with st.expander("Calculation assumptions"):
     st.write("Results use the project's existing calculation functions. They are preliminary estimates and do not verify PV string voltage/current windows, module temperature limits, battery charge limits, cable ampacity, protection, grounding, or local electrical codes.")
