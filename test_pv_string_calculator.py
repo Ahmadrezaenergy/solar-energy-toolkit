@@ -1,6 +1,6 @@
 import unittest
 from pv_modules import PV_MODULES
-from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature
+from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature, estimate_cell_temperature_range
 
 class PVStringCalculatorTests(unittest.TestCase):
     def setUp(self):
@@ -13,6 +13,20 @@ class PVStringCalculatorTests(unittest.TestCase):
     def test_nmot_temperature_estimate_scales_with_irradiance(self):
         self.assertAlmostEqual(estimate_cell_temperature(30, 400, 41), 40.5)
         self.assertAlmostEqual(estimate_cell_temperature(30, 0, 41), 30)
+
+    def test_nmot_uncertainty_range(self):
+        low, high = estimate_cell_temperature_range(20, 800, 41)
+        self.assertAlmostEqual(low, 38)
+        self.assertAlmostEqual(high, 44)
+
+    def test_nmot_uncertainty_scales_with_irradiance(self):
+        low, high = estimate_cell_temperature_range(30, 400, 41)
+        self.assertAlmostEqual(low, 39)
+        self.assertAlmostEqual(high, 42)
+
+    def test_invalid_nmot_tolerance_rejected(self):
+        with self.assertRaises(ValueError):
+            estimate_cell_temperature_range(20, 800, 41, -1)
 
     def test_invalid_irradiance_rejected(self):
         with self.assertRaises(ValueError):
