@@ -310,9 +310,9 @@ try:
         with rate_cols[1]:
             max_discharge_c_rate = st.number_input("Maximum continuous discharge rate (C, datasheet)", min_value=0.0, value=0.0, step=0.05, format="%.2f")
         battery_current_result = None
+        peak_ac_load_w = sum(float(item["Quantity"]) * float(item["Power (W)"]) for item in loads)
         if max_charge_c_rate > 0 and max_discharge_c_rate > 0:
             from battery_current_calculator import calculate_battery_current_limits
-            peak_ac_load_w = sum(float(item["Quantity"]) * float(item["Power (W)"]) for item in loads)
             try:
                 battery_current_result = calculate_battery_current_limits(
                     float(voltage), battery_bank_result["installed_capacity_ah"],
