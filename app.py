@@ -34,8 +34,8 @@ st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm 
 
 st.divider()
 st.subheader("PV string & array calculator")
-st.caption("Enter inverter/MPPT limits and expected PV cell temperatures (not ambient-air temperatures).")
-from pv_string_calculator import calculate_pv_strings
+st.caption("Enter site ambient temperatures and solar irradiance. The app estimates PV cell temperature from the selected module NMOT.")
+from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature
 
 string_cols = st.columns(2)
 with string_cols[0]:
@@ -46,13 +46,15 @@ with string_cols[1]:
     mppt_max = st.number_input("MPPT maximum voltage (V)", min_value=1.0, value=500.0, step=5.0)
     max_pv_voltage = st.number_input("Maximum PV open-circuit input voltage (V)", min_value=1.0, value=600.0, step=10.0)
     max_mppt_current = st.number_input("Maximum MPPT input current (A)", min_value=0.1, value=30.0, step=1.0)
-    cold_cell_temp = st.number_input("Minimum expected PV cell temperature (°C)", min_value=-50.0, max_value=24.0, value=-10.0, step=1.0)
-    hot_cell_temp = st.number_input("Maximum expected PV cell temperature (°C)", min_value=26.0, max_value=100.0, value=70.0, step=1.0)
+    cold_ambient_temp = st.number_input("Minimum design ambient temperature (°C)", min_value=-60.0, max_value=80.0, value=-10.0, step=1.0)
+    cold_irradiance = st.number_input("Irradiance for cold-voltage case (W/m²)", min_value=0.0, max_value=1500.0, value=0.0, step=50.0)
+    hot_ambient_temp = st.number_input("Maximum design ambient temperature (°C)", min_value=-60.0, max_value=80.0, value=40.0, step=1.0)
+    hot_irradiance = st.number_input("Irradiance for hot-voltage case (W/m²)", min_value=0.0, max_value=1500.0, value=1000.0, step=50.0)
     has_vmp_coefficient = st.checkbox("I have the Vmp temperature coefficient from this exact module datasheet")
     vmp_temp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", value=-0.30, step=0.01, format="%.3f") if has_vmp_coefficient else None
 
 try:
-    string_result = calculate_pv_strings(
+    cold_cell_temp = estimate_cell_temperature(cold_ambient_temp, cold_irradiance, module["nmot_c"])\n    hot_cell_temp = estimate_cell_temperature(hot_ambient_temp, hot_irradiance, module["nmot_c"])\n    st.info(f"Estimated PV cell temperatures using module NMOT {module['nmot_c']:.1f} °C: cold case {cold_cell_temp:.1f} °C · hot case {hot_cell_temp:.1f} °C")\n    string_result = calculate_pv_strings(
         module, int(series_count), int(parallel_count),
         mppt_min, mppt_max, max_pv_voltage, max_mppt_current,
         cold_cell_temp, hot_cell_temp, vmp_temp_coeff
@@ -86,7 +88,7 @@ try:
             st.success(f"PASS — {label}")
         else:
             st.error(f"CHECK REQUIRED — {label}")
-    st.warning("Important: These are STC screening checks, not a safety approval. Cold-weather Voc rises and hot-weather Vmp falls. This version does not apply module temperature coefficients, code-required current factors, or protection-device checks. Verify the exact inverter and module datasheets before installation.")
+    st.warning("Cell temperature is estimated with the simplified NMOT method (reference: 800 W/m², 20 °C ambient, 1 m/s wind). Actual module temperature depends on mounting, wind, rear ventilation and site conditions. This is not a safety approval; verify the exact module/inverter datasheets and applicable electrical code.")
 except ValueError as exc:
     st.error(f"PV string input error: {exc}")
 
