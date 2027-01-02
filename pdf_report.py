@@ -219,6 +219,30 @@ def build_pdf_report(report_data):
             ])))
             story.append(Paragraph("Preliminary screening only. Cable ampacity must be entered after installation and temperature derating. Final fuse selection must verify DC voltage rating, interrupting capacity, time-current characteristics, battery fault current, conductor protection and applicable standards.", styles["SmallBrand"]))
 
+        dc_protection = report_data.get("dc_protection")
+        if dc_protection:
+            story.append(Spacer(1, 5))
+            story.append(Paragraph("DC protective device rating checks", styles["BodyBrand"]))
+            protection_rows = [
+                ["CHECK", "RESULT / VALUE"],
+                ["Maximum system DC voltage", f'{dc_protection["system_max_voltage_v"]:,.1f} V'],
+                ["Protective device DC voltage rating", f'{dc_protection["device_voltage_rating_v"]:,.1f} V'],
+                ["Device voltage rating", "PASS" if dc_protection["voltage_rating_pass"] else "FAIL"],
+                ["Design current / device / cable coordination", "PASS" if dc_protection["current_coordination_pass"] else "FAIL"],
+                ["Prospective fault current", f'{dc_protection["prospective_fault_current_a"]:,.0f} A'],
+                ["Device DC breaking capacity", f'{dc_protection["device_breaking_capacity_a"]:,.0f} A'],
+                ["Interrupting capacity", "PASS" if dc_protection["interrupting_capacity_pass"] else "NOT VERIFIED / FAIL"],
+                ["Overall preliminary screen", "PASS" if dc_protection["overall_screen_pass"] else "NOT VERIFIED / FAIL"],
+            ]
+            story.append(Table(protection_rows, colWidths=[85 * mm, 85 * mm], style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D7E1E8")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ])))
+            story.append(Paragraph("Ratings must be taken from manufacturer datasheets. This screen does not establish compliance with electrical codes, DC arc interruption suitability, polarity, selectivity, battery fault-current accuracy or approved pole-series wiring.", styles["SmallBrand"]))
+
     story += [Paragraph("3. Energy profile", styles["SectionBrand"])]
     load_items = []
     for item in report_data["loads"]:
