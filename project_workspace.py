@@ -16,7 +16,7 @@ def empty_workspace() -> dict:
 
 def _project_key(project: dict) -> str:
     raw = str(project.get("project_id") or project.get("project_name") or "untitled-project").strip().lower()
-    slug = re.sub(r"[^\\w]+", "-", raw, flags=re.UNICODE).strip("-_")
+    slug = re.sub(r"[^\w]+", "-", raw, flags=re.UNICODE).strip("-_")
     return slug or "untitled-project"
 
 
