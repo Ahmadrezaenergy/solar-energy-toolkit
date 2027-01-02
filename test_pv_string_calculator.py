@@ -28,6 +28,21 @@ class PVStringCalculatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             estimate_cell_temperature_range(20, 800, 41, -1)
 
+    def test_noct_temperature_range_with_two_degree_tolerance(self):
+        low, high = estimate_cell_temperature_range(20, 800, 43, 2)
+        self.assertAlmostEqual(low, 41)
+        self.assertAlmostEqual(high, 45)
+
+    def test_added_catalogue_models_have_explicit_thermal_ratings(self):
+        jinko = PV_MODULES["Jinko Tiger Neo JKM585N-72HL4-BDV"]
+        trina = PV_MODULES["Trina Vertex N TSM-NEG19RC.20 620W"]
+        self.assertEqual(jinko["thermal_rating_type"], "NOCT")
+        self.assertEqual(jinko["thermal_rating_c"], 45.0)
+        self.assertEqual(jinko["thermal_rating_tolerance_c"], 2.0)
+        self.assertEqual(trina["thermal_rating_type"], "NOCT")
+        self.assertEqual(trina["thermal_rating_c"], 43.0)
+        self.assertEqual(trina["thermal_rating_tolerance_c"], 2.0)
+
     def test_invalid_irradiance_rejected(self):
         with self.assertRaises(ValueError):
             estimate_cell_temperature(20, 1600, 41)
