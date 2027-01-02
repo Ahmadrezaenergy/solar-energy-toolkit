@@ -11,6 +11,33 @@ st.set_page_config(page_title="Solar Energy Toolkit", page_icon="☀️", layout
 st.title("☀️ Solar Energy Toolkit")
 st.caption("Preliminary engineering estimates for off-grid and hybrid PV systems")
 
+with st.expander("📘 User guide — project workflow, reports and common questions"):
+    st.markdown("""
+    **Recommended workflow**
+    1. Enter the project assumptions in the left sidebar.
+    2. Choose the PV module from the catalogue and confirm its exact datasheet.
+    3. Review the PV string and array information.
+    4. Enter the appliances, quantities, power and daily operating hours.
+    5. Review the generated system summary, charts and engineering checks.
+    6. Complete the project documentation fields and export the PDF report.
+
+    **What the main sections do**
+    - **PV module catalogue:** select a listed module or add/import a custom datasheet profile.
+    - **Daily electrical loads:** describe the appliances that consume energy.
+    - **System results and charts:** review the estimate and the daily load profile.
+    - **Engineering checks:** review preliminary battery, cable, protection and grounding screens.
+    - **PDF report:** create a shareable record of the project information and current results.
+
+    **Frequently asked questions**
+    - *Are custom module profiles permanent?* They remain in the current app session. Export the JSON library to keep a backup.
+    - *Does the PDF certify the design?* No. It records preliminary estimates and entered assumptions; a qualified engineer must verify the real installation.
+    - *Why is a result marked for checking?* Review the entered data, manufacturer datasheet, site conditions and applicable local requirements.
+    - *Can I use the same project later?* Keep the downloaded PDF and the input records. Full project-file save/restore is a planned workspace feature.
+
+    **Before sharing a report:** confirm the project name, client, site, designer, revision, design stage and notes. Never include unverified equipment ratings as confirmed data.
+    """)
+
+
 with st.sidebar:
     st.header("System parameters")
     sun_hours = st.number_input("Peak sun hours (h/day)", min_value=0.1, value=5.0, step=0.1)
@@ -239,10 +266,14 @@ st.subheader("Project details for PDF report")
 project_cols = st.columns(2)
 with project_cols[0]:
     project_name = st.text_input("Project name", value="Solar PV System Design")
+    project_id = st.text_input("Project ID / code", value="")
     client_name = st.text_input("Prepared for / client", value="")
+    project_revision = st.text_input("Document revision", value="Rev 0")
 with project_cols[1]:
     project_location = st.text_input("Project location", value="")
     designer_name = st.text_input("Prepared by", value="")
+    design_stage = st.selectbox("Project stage", ["Concept", "Preliminary design", "Detailed design review", "As-built documentation"])
+project_notes = st.text_area("Project scope, assumptions and notes", placeholder="Describe the project scope, site conditions, open items or documents still to be verified.", height=100)
 default_loads = [
     {"Appliance": "LED lights", "Quantity": 5, "Power (W)": 10, "Hours/day": 5.0},
     {"Appliance": "Laptop", "Quantity": 1, "Power (W)": 65, "Hours/day": 4.0},
@@ -550,6 +581,10 @@ try:
         "client_name": client_name,
         "project_location": project_location,
         "designer_name": designer_name,
+        "project_id": project_id,
+        "project_revision": project_revision,
+        "design_stage": design_stage,
+        "project_notes": project_notes,
     }
     pdf_bytes = build_pdf_report(report_payload)
     st.download_button(
