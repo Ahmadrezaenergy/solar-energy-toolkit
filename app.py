@@ -333,8 +333,44 @@ try:
         else:
             st.info("Enter both charge and continuous discharge C-rates from the exact battery datasheet to enable current-limit calculations.")
         st.warning("Current check is a preliminary DC estimate based on the entered peak AC load and inverter efficiency. It does not validate BMS peak limits, temperature derating, charge-source capability, cable ampacity or protection coordination.")
-    except ValueError as exc:
-        st.error(f"Battery bank configuration error: {exc}")
+        st.subheader("Battery DC cable and fuse screening")
+        from dc_protection_calculator import calculate_dc_cable_and_fuse, STANDARD_FUSE_RATINGS_A
+        cable_current_a = (battery_current_result["required_discharge_current_a"] if battery_current_result else peak_ac_load_w / float(inv_eff) / float(voltage))
+        st.caption(f"Estimated continuous DC load current used for this preliminary check: {cable_current_a:,.1f} A. Enter one-way cable length and ampacity already derated for installation conditions.")
+        cable_cols = st.columns(2)
+        with cable_cols[0]:
+            battery_cable_length_m = st.number_input("One-way battery cable length (m)", min_value=0.1, value=1.0, step=0.1)
+            cable_voltage_drop_limit = st.number_input("Maximum voltage drop (%)", min_value=0.1, max_value=10.0, value=2.0, step=0.5)
+        with cable_cols[1]:
+            derated_cable_ampacity = st.number_input("Cable ampacity after derating (A)", min_value=1.0, value=100.0, step=5.0)
+            cable_design_factor = st.number_input("Design current factor", min_value=1.0, value=1.25, step=0.05)
+        fuse_options = [0] + list(STANDARD_FUSE_RATINGS_A)
+        selected_fuse_rating = st.selectbox("Fuse rating to check (A); 0 = not selected", fuse_options, index=0)
+        try:
+            cable_result = calculate_dc_cable_and_fuse(
+                cable_current_a, battery_cable_length_m, float(voltage),
+                cable_voltage_drop_limit, derated_cable_ampacity,
+                cable_design_factor, selected_fuse_rating if selected_fuse_rating else None
+            )
+            cable_metrics = st.columns(3)
+            cable_metrics[0].metric("Minimum copper area", f'{cable_result["minimum_area_mm2"]:.2f} mm²')
+            cable_metrics[1].metric("Next standard cable size", f'{cable_result["selected_area_mm2"]:g} mm²')
+            cable_metrics[2].metric("Calculated voltage drop", f'{cable_result["actual_drop_percent"]:.2f}%')
+            if not cable_result["ampacity_screen_pass"]:
+                st.error("Cable ampacity is below the estimated load current. Select a cable with adequate derated ampacity.")
+            else:
+                st.success("Cable ampacity exceeds the estimated load current; confirm the selected cable size also meets ampacity after all installation corrections.")
+            if cable_result["suggested_fuse_a"] is not None:
+                st.info(f'Candidate standard fuse from the simplified current/ampacity screen: {cable_result["suggested_fuse_a"]} A. Verify fuse DC voltage rating, breaking capacity, time-current curve and manufacturer requirements.')
+            else:
+                st.warning("No standard fuse rating fits the entered design current and derated cable ampacity. Revisit the cable and protection design.")
+            if cable_result["fuse_check"] is not None:
+                if cable_result["fuse_check"]["screen_pass"]:
+                    st.success("Selected fuse passes the simplified rating-versus-design-current and cable-ampacity screen.")
+                else:
+                    st.error("Selected fuse fails the simplified coordination screen. It may be too small for the design current or too large for the entered cable ampacity.")
+        except ValueError as exc:
+            st.error(f"DC cable/fuse calculation error: {exc}")
     except ValueError as exc:
         st.error(f"Battery bank configuration error: {exc}")
     st.subheader("Daily load profile")
@@ -351,6 +387,7 @@ try:
         "battery_bank": battery_bank_result,
         "battery_chemistry": battery_chemistry if "battery_chemistry" in locals() else None,
         "battery_current": battery_current_result if "battery_current_result" in locals() else None,
+        "battery_cable": cable_result if "cable_result" in locals() else None,
         "inverter_va": result.inverter_va,
         "controller_a": result.controller_output_a,
         "loads": loads,
