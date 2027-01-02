@@ -1,5 +1,5 @@
 import unittest
-from pv_modules import PV_MODULES
+from pv_modules import PV_MODULES, validate_custom_module
 from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature, estimate_cell_temperature_range
 
 class PVStringCalculatorTests(unittest.TestCase):
@@ -43,6 +43,38 @@ class PVStringCalculatorTests(unittest.TestCase):
         self.assertEqual(trina["thermal_rating_c"], 43.0)
         self.assertEqual(trina["thermal_rating_tolerance_c"], 2.0)
 
+    def test_custom_module_validation_accepts_valid_data(self):
+        module = {
+            "pmax_w": 500, "vmp_v": 40, "imp_a": 12.5,
+            "voc_v": 49, "isc_a": 13.2,
+            "max_series_fuse_a": 25, "max_system_voltage_v": 1500,
+            "thermal_rating_c": 45, "thermal_rating_type": "NOCT",
+            "thermal_rating_tolerance_c": 2,
+            "temp_coeff_voc_pct_c": -0.25, "temp_coeff_vmp_pct_c": None,
+        }
+        self.assertIs(validate_custom_module(module), module)
+
+    def test_custom_module_rejects_vmp_not_below_voc(self):
+        module = {
+            "pmax_w": 500, "vmp_v": 50, "imp_a": 12,
+            "voc_v": 49, "isc_a": 13,
+            "max_series_fuse_a": 25, "max_system_voltage_v": 1500,
+            "thermal_rating_c": 45, "thermal_rating_type": "NOCT",
+            "thermal_rating_tolerance_c": 2,
+        }
+        with self.assertRaises(ValueError):
+            validate_custom_module(module)
+
+    def test_custom_module_rejects_invalid_thermal_type(self):
+        module = {
+            "pmax_w": 500, "vmp_v": 40, "imp_a": 12,
+            "voc_v": 49, "isc_a": 13,
+            "max_series_fuse_a": 25, "max_system_voltage_v": 1500,
+            "thermal_rating_c": 45, "thermal_rating_type": "UNKNOWN",
+            "thermal_rating_tolerance_c": 2,
+        }
+        with self.assertRaises(ValueError):
+            validate_custom_module(module)
     def test_invalid_irradiance_rejected(self):
         with self.assertRaises(ValueError):
             estimate_cell_temperature(20, 1600, 41)
