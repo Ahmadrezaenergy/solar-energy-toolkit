@@ -1,5 +1,112 @@
 """Solar Energy Toolkit — preliminary PV system estimator UI."""
 import json
+
+from io import BytesIO
+from html import escape
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+def build_pdf_report(report_data):
+    """Create a concise preliminary PV design report as a PDF in memory."""
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
+        topMargin=16*mm, bottomMargin=16*mm
+    )
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], alignment=TA_CENTER, textColor=colors.HexColor("#17365D")))
+    styles.add(ParagraphStyle(name="Section", parent=styles["Heading2"], textColor=colors.HexColor("#17365D"), spaceBefore=10, spaceAfter=5))
+    styles.add(ParagraphStyle(name="SmallNote", parent=styles["BodyText"], fontSize=8, leading=11))
+    story = [
+        Paragraph("Solar Energy Toolkit", styles["ReportTitle"]),
+        Paragraph("Preliminary PV System Design Report", styles["Heading2"]),
+        Paragraph("Generated from user-entered loads, system assumptions and selected module data.", styles["SmallNote"]),
+        Spacer(1, 8),
+        Paragraph("1. System sizing summary", styles["Section"]),
+    ]
+    summary_rows = [["Parameter", "Estimated value"]] + [
+        ["Daily energy consumption", f"{report_data['daily_wh']:,.1f} Wh/day"],
+        ["Monthly energy consumption", f"{report_data['monthly_kwh']:,.2f} kWh/month"],
+        ["PV array estimate", f"{report_data['pv_w']:,.1f} W"],
+        ["Battery capacity estimate", f"{report_data['battery_ah']:,.1f} Ah at {report_data['battery_v']} V"],
+        ["Inverter estimate", f"{report_data['inverter_va']:,.1f} VA"],
+        ["MPPT output current estimate", f"{report_data['controller_a']:,.2f} A"],
+    ]
+    story.append(Table(summary_rows, colWidths=[85*mm, 85*mm], style=TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#17365D")),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+        ("GRID", (0,0), (-1,-1), 0.4, colors.HexColor("#B7C9D6")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#F1F5F9")]),
+        ("PADDING", (0,0), (-1,-1), 6),
+    ])))
+    story += [Paragraph("2. Electrical loads", styles["Section"])]
+    load_rows = [["Appliance", "Quantity", "Unit power (W)", "Hours/day", "Energy (Wh/day)"]]
+    for item in report_data["loads"]:
+        load_rows.append([
+            Paragraph(escape(str(item["Appliance"])), styles["BodyText"]),
+            str(item["Quantity"]), f"{float(item['Power (W)']):,.1f}",
+            f"{float(item['Hours/day']):,.1f}",
+            f"{float(item['Quantity'])*float(item['Power (W)'])*float(item['Hours/day']):,.1f}",
+        ])
+    story.append(Table(load_rows, repeatRows=1, colWidths=[47*mm, 20*mm, 30*mm, 25*mm, 48*mm], style=TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#17365D")),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+        ("GRID", (0,0), (-1,-1), 0.4, colors.HexColor("#B7C9D6")),
+        ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 5),
+    ])))
+    module = report_data["module"]
+    story += [Paragraph("3. Selected PV module", styles["Section"])]
+    module_rows = [["Manufacturer / model", f"{module.get('manufacturer','')} {module.get('model','')}"],
+        ["Rated power", f"{module['pmax_w']} W"], ["Vmp / Imp", f"{module['vmp_v']} V / {module['imp_a']} A"],
+        ["Voc / Isc", f"{module['voc_v']} V / {module['isc_a']} A"],
+        ["Maximum system voltage", f"{module['max_system_voltage_v']} V"],
+        ["Thermal rating", f"{module.get('thermal_rating_type','')} {module.get('thermal_rating_c','')} ± {module.get('thermal_rating_tolerance_c','')} °C"]]
+    story.append(Table(module_rows, colWidths=[65*mm, 105*mm], style=TableStyle([
+        ("GRID", (0,0), (-1,-1), 0.4, colors.HexColor("#B7C9D6")),
+        ("BACKGROUND", (0,0), (0,-1), colors.HexColor("#F1F5F9")),
+        ("PADDING", (0,0), (-1,-1), 5), ("FONTSIZE", (0,0), (-1,-1), 8),
+    ])))
+    pv = report_data.get("string_result")
+    if pv:
+        story += [Paragraph("4. PV string and array calculation", styles["Section"])]
+        pv_rows = [["Parameter", "Calculated value"],
+            ["Modules in series × parallel strings", f"{pv['series_modules']} × {pv['parallel_strings']}"],
+            ["Total modules / array power", f"{pv['total_modules']} / {pv['array_power_w']:,.1f} W"],
+            ["String Vmp / STC Voc", f"{pv['string_vmp_v']:,.2f} V / {pv['string_voc_stc_v']:,.2f} V"],
+            ["Array Imp / Isc", f"{pv['array_imp_a']:,.2f} A / {pv['array_isc_a']:,.2f} A"],
+            ["Cold-corrected string Voc", f"{pv['voc_cold_v']:,.2f} V"]]
+        if pv["vmp_temp_check_available"]:
+            pv_rows.append(["Hot-corrected string Vmp", f"{pv['vmp_hot_v']:,.2f} V"])
+        story.append(Table(pv_rows, colWidths=[85*mm, 85*mm], style=TableStyle([
+            ("GRID", (0,0), (-1,-1), 0.4, colors.HexColor("#B7C9D6")),
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#17365D")),
+            ("TEXTCOLOR", (0,0), (-1,0), colors.white), ("PADDING", (0,0), (-1,-1), 5),
+        ])))
+    story += [
+        Paragraph("Design assumptions", styles["Section"]),
+        Paragraph(
+            f"Peak sun hours: {report_data['sun_hours']} h/day; PV system efficiency: {report_data['pv_eff']}; "
+            f"battery autonomy: {report_data['autonomy']} day(s); usable battery DoD: {report_data['dod']}; "
+            f"inverter efficiency: {report_data['inv_eff']}.",
+            styles["SmallNote"]
+        ),
+        Spacer(1, 8),
+        Paragraph(
+            "<b>Important engineering notice:</b> This document contains preliminary estimates only. "
+            "It is not a certified electrical design or safety approval. Verify exact manufacturer datasheets, "
+            "site conditions, temperature extremes, MPPT operating limits, cable ampacity and voltage drop, "
+            "protective devices, battery charge limits, grounding, installation method and applicable local codes "
+            "before procurement or installation.",
+            styles["SmallNote"]
+        ),
+    ]
+    doc.build(story)
+    return buffer.getvalue()
+
 import streamlit as st
 import plotly.express as px
 from solar_calculator import estimate_system
@@ -176,6 +283,7 @@ with string_cols[1]:
     has_vmp_coefficient = st.checkbox("I have the Vmp temperature coefficient from this exact module datasheet")
     vmp_temp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", value=-0.30, step=0.01, format="%.3f") if has_vmp_coefficient else None
 
+string_result = None  # Used by the PDF report
 try:
     cold_temp_low, cold_temp_high = estimate_cell_temperature_range(
         cold_ambient_temp, cold_irradiance, thermal_rating, thermal_tolerance
@@ -268,6 +376,32 @@ try:
     st.plotly_chart(px.bar(chart_rows, x="Appliance", y="Daily energy (Wh)",
                            title="Estimated daily energy by appliance"),
                     use_container_width=True)
+
+    report_payload = {
+        "daily_wh": result.daily_load_wh,
+        "monthly_kwh": result.monthly_load_kwh,
+        "pv_w": result.pv_array_w,
+        "battery_ah": result.battery_ah,
+        "battery_v": voltage,
+        "inverter_va": result.inverter_va,
+        "controller_a": result.controller_output_a,
+        "loads": loads,
+        "module": module,
+        "string_result": string_result,
+        "sun_hours": sun_hours,
+        "pv_eff": pv_eff,
+        "autonomy": autonomy,
+        "dod": dod,
+        "inv_eff": inv_eff,
+    }
+    pdf_bytes = build_pdf_report(report_payload)
+    st.download_button(
+        "📄 Download preliminary design report (PDF)",
+        data=pdf_bytes,
+        file_name="solar_energy_system_report.pdf",
+        mime="application/pdf",
+        use_container_width=True,
+    )
 except (ValueError, TypeError, KeyError) as exc:
     st.error(f"Please check the load entries and system parameters: {exc}")
 
