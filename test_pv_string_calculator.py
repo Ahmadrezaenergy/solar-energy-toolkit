@@ -1,10 +1,22 @@
 import unittest
 from pv_modules import PV_MODULES
-from pv_string_calculator import calculate_pv_strings
+from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature
 
 class PVStringCalculatorTests(unittest.TestCase):
     def setUp(self):
         self.module = PV_MODULES["Canadian Solar CS6W-590T (TOPHiKu6)"]
+
+    def test_nmot_temperature_estimate_at_reference_conditions(self):
+        self.assertAlmostEqual(estimate_cell_temperature(20, 800, 41), 41)
+        self.assertAlmostEqual(estimate_cell_temperature(20, 800, 42), 42)
+
+    def test_nmot_temperature_estimate_scales_with_irradiance(self):
+        self.assertAlmostEqual(estimate_cell_temperature(30, 400, 41), 40.5)
+        self.assertAlmostEqual(estimate_cell_temperature(30, 0, 41), 30)
+
+    def test_invalid_irradiance_rejected(self):
+        with self.assertRaises(ValueError):
+            estimate_cell_temperature(20, 1600, 41)
 
     def test_nominal_array_values(self):
         r = calculate_pv_strings(self.module, 10, 2, 300, 500, 600, 30)
