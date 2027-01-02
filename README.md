@@ -13,6 +13,7 @@ An open-source Python toolkit for **preliminary solar PV system planning**. The 
 - Preliminary MPPT controller output-current estimate.
 - DC battery cable sizing by voltage drop with selection of the next standard copper cross-section.
 - Preliminary fuse rating and cable ampacity coordination screening using user-entered derated ampacity.
+- DC fuse/breaker/isolator rating checks for maximum system voltage, current coordination and prospective fault-current interrupting capacity.
 - Input validation and automated unit tests.
 
 ## Requirements
