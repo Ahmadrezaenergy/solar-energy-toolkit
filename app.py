@@ -22,31 +22,69 @@ with st.sidebar:
 
 st.subheader("PV module catalogue")
 CUSTOM_OPTION = "➕ Add a custom module"
-module_name = st.selectbox("Select a PV module model", [*PV_MODULES.keys(), CUSTOM_OPTION])
 
-with st.expander("Custom module profile — import / export"):
-    st.caption("Export a custom module profile as JSON, or import a previously saved profile. Imported profiles are validated before use.")
-    uploaded_profile = st.file_uploader("Import module profile (.json)", type=["json"], key="custom_module_json_upload")
+# Keep user-defined profiles in the current Streamlit session.
+if "custom_pv_modules" not in st.session_state:
+    st.session_state["custom_pv_modules"] = {}
+    if "custom_pv_module" in st.session_state:
+        legacy = st.session_state["custom_pv_module"]
+        legacy_key = f"{legacy.get('manufacturer', 'Custom')} — {legacy.get('model', 'User module')}"
+        st.session_state["custom_pv_modules"][legacy_key] = legacy
+
+def add_module_profile(profile):
+    validate_custom_module(profile)
+    label = f"{profile.get('manufacturer', 'Custom')} — {profile.get('model', 'User module')}"
+    base_label = label
+    suffix = 2
+    while label in st.session_state["custom_pv_modules"] and st.session_state["custom_pv_modules"][label] != profile:
+        label = f"{base_label} ({suffix})"
+        suffix += 1
+    st.session_state["custom_pv_modules"][label] = profile
+    return label
+
+with st.expander("Custom module library — import / export"):
+    st.caption("Build a reusable library of module profiles. Profiles stay in this app session; export the library to keep a backup.")
+    uploaded_profile = st.file_uploader("Import module profile or library (.json)", type=["json"], key="custom_module_json_upload")
     if uploaded_profile is not None:
         try:
-            imported_module = json.loads(uploaded_profile.getvalue().decode("utf-8"))
-            if not isinstance(imported_module, dict):
-                raise ValueError("The JSON file must contain one module object.")
-            validate_custom_module(imported_module)
-            st.session_state["custom_pv_module"] = imported_module
-            st.success("Module profile imported and validated. Select 'Add a custom module' above to use it.")
+            imported_data = json.loads(uploaded_profile.getvalue().decode("utf-8"))
+            if isinstance(imported_data, dict) and "modules" in imported_data:
+                imported_profiles = imported_data["modules"]
+            elif isinstance(imported_data, list):
+                imported_profiles = imported_data
+            elif isinstance(imported_data, dict):
+                imported_profiles = [imported_data]
+            else:
+                raise ValueError("JSON must contain a module object, a list of modules, or a 'modules' list.")
+            if not isinstance(imported_profiles, list) or not imported_profiles:
+                raise ValueError("The JSON library contains no module profiles.")
+            imported_count = 0
+            for profile in imported_profiles:
+                if not isinstance(profile, dict):
+                    raise ValueError("Every module profile must be a JSON object.")
+                add_module_profile(profile)
+                imported_count += 1
+            st.success(f"Imported and validated {imported_count} module profile(s).")
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            st.error(f"Could not import module profile: {exc}")
-    if "custom_pv_module" in st.session_state:
-        profile_json = json.dumps(st.session_state["custom_pv_module"], indent=2, ensure_ascii=False)
+            st.error(f"Could not import module library: {exc}")
+    if st.session_state["custom_pv_modules"]:
+        export_data = {
+            "format": "solar-energy-toolkit-module-library",
+            "version": 1,
+            "modules": list(st.session_state["custom_pv_modules"].values()),
+        }
         st.download_button(
-            "Export current custom module as JSON",
-            data=profile_json,
-            file_name="solar_pv_module_profile.json",
+            "Export all custom modules as JSON",
+            data=json.dumps(export_data, indent=2, ensure_ascii=False),
+            file_name="solar_pv_module_library.json",
             mime="application/json",
         )
+        st.caption(f"{len(st.session_state['custom_pv_modules'])} custom module profile(s) in this session.")
     else:
-        st.info("Create or import a custom module profile to enable export.")
+        st.info("No custom profiles yet. Add a module below or import a JSON library.")
+
+module_options = [*PV_MODULES.keys(), *st.session_state["custom_pv_modules"].keys(), CUSTOM_OPTION]
+module_name = st.selectbox("Select a PV module model", module_options, key="pv_module_selector")
 
 if module_name == CUSTOM_OPTION:
     st.markdown("**Enter the electrical ratings exactly as printed on the manufacturer datasheet.**")
@@ -71,7 +109,7 @@ if module_name == CUSTOM_OPTION:
         custom_vmp_known = st.checkbox("Datasheet publishes Vmp temperature coefficient")
         custom_vmp_coeff = st.number_input("Vmp temperature coefficient (%/°C)", min_value=-2.0, max_value=1.0, value=-0.30, step=0.01) if custom_vmp_known else None
         custom_datasheet = st.text_input("Datasheet URL (optional)")
-        submitted = st.form_submit_button("Use this custom module")
+        submitted = st.form_submit_button("Save module to my library")
     if submitted:
         try:
             custom_module = {
@@ -88,16 +126,16 @@ if module_name == CUSTOM_OPTION:
                 "datasheet": custom_datasheet.strip() or None,
                 "source_note": "User-entered values; verify against the exact manufacturer datasheet.",
             }
-            validate_custom_module(custom_module)
+            saved_label = add_module_profile(custom_module)
             st.session_state["custom_pv_module"] = custom_module
-            st.rerun()
+            st.success(f"Saved: {saved_label}. Select it from the module list to use it.")
         except ValueError as exc:
             st.error(f"Invalid module data: {exc}")
-    if "custom_pv_module" not in st.session_state:
-        st.info("Submit the custom module details to continue to the calculator.")
-        st.stop()
-    module = st.session_state["custom_pv_module"]
-    st.caption("Custom module values are kept in this app session and are not added to the shared catalogue.")
+    st.info("After saving, select the new profile from the module list above.")
+    st.stop()
+elif module_name in st.session_state["custom_pv_modules"]:
+    module = st.session_state["custom_pv_modules"][module_name]
+    st.caption("Using a user-defined module profile from the current session library.")
 else:
     module = PV_MODULES[module_name]
 module_cols = st.columns(4)
