@@ -35,7 +35,7 @@ st.info("Catalogue values are transcribed from manufacturer datasheets. Confirm 
 st.divider()
 st.subheader("PV string & array calculator")
 st.caption("Enter site ambient temperatures and solar irradiance. The app estimates PV cell temperature from the selected module NMOT.")
-from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature
+from pv_string_calculator import calculate_pv_strings, estimate_cell_temperature_range
 
 string_cols = st.columns(2)
 with string_cols[0]:
